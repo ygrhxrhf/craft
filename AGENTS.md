@@ -7,3 +7,13 @@ This version has breaking changes — APIs, conventions, and file structure may 
 This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
 
 <!-- END:nextjs-agent-rules -->
+
+## 评审与合并（2026-11-29 定）
+
+- **谁在评**：Greptile（`greptile-apps` GitHub App）自动评审本仓库，推一次 commit 就触发；Capy 侧的自动评审对本仓库关闭。`chatgpt-codex-connector[bot]` 的留言不作为门。
+- **门是什么**：`main` 受分支保护，必需检查 = `quality` + `e2e` + `Greptile Review`；没有设置必需批准，即不要求人工批准。
+- **置信度口径**：Greptile 的 `Required confidence to pass` 设为 4（4/5 即可过检查），但它的自动批准只认干净的 5/5 —— 4/5 的 PR 能合、却没有批准记录，这是有意保留的差距。
+- **想让人过目**：给 PR 打 `manual-review` 或 `do-not-merge` 标签，Greptile 会主动放弃自动批准，PR 停在原地等人。
+- **合并方式**：`--squash`；仓库开了 auto-merge 与「合并后删 head 分支」，PR 只要「必需检查全绿 + 所有对话已解决」就自动落地。
+- **长期授权（免问合并）**：本仓库允许 agent 直接合并自己开的 PR，前提是必需检查全部通过且 Greptile 没有未解决的 finding；出现失败检查、未解决对话，或 PR 带 `manual-review` / `do-not-merge` 标签时不得合并，也不得绕过分支保护（不改保护规则、不直推 main）。
+- **不记的东西**：组织 credits 是否可用属于临时状态，不作为评审或合并的判断依据，也不写进本文件。

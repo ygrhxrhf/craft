@@ -42,10 +42,14 @@ const publicRoutes = [
   ...publicAssets,
 ];
 
+export function isPublicRoute(pathname: string): boolean {
+  return publicRoutes.some((route) => pathname.startsWith(route));
+}
+
 export default auth((req) => {
   const { pathname } = req.nextUrl;
 
-  if (publicRoutes.some((route) => pathname.startsWith(route))) {
+  if (isPublicRoute(pathname)) {
     return NextResponse.next();
   }
 

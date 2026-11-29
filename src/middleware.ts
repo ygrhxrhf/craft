@@ -33,6 +33,9 @@ const publicRoutes = [
   // 同理：xsxz 把读书笔记推成文档走的是写令牌，不是会话 cookie。放行后鉴权由
   //   路由内的 `verifyMcpToken` 完成（读令牌在那里被 403），不然请求会被转到 /login。
   '/api/v1/import/markdown',
+  // xsxz 的 craft.pullDoc 走 GET /api/v1/documents/<id>/markdown，同样只带 Bearer 令牌、
+  // 没有会话 cookie；不放行会被重定向到 /login，拉取拿到的是 HTML 而不是 JSON。
+  '/api/v1/documents/',
   '/s/',
   '/p/',
   '/w/',

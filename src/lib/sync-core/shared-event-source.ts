@@ -72,7 +72,7 @@ export function acquireEventSource(url: string): EventSourceLike {
 
   return {
     get onopen() {
-      return user.onopen;
+      return user.onopen ?? null;
     },
     set onopen(handler) {
       user.onopen = handler;
@@ -81,13 +81,13 @@ export function acquireEventSource(url: string): EventSourceLike {
       if (handler && pool.opened) queueMicrotask(handler);
     },
     get onmessage() {
-      return user.onmessage;
+      return user.onmessage ?? null;
     },
     set onmessage(handler) {
       user.onmessage = handler;
     },
     get onerror() {
-      return user.onerror;
+      return user.onerror ?? null;
     },
     set onerror(handler) {
       user.onerror = handler;

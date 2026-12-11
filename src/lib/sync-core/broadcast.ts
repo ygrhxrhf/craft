@@ -1,4 +1,6 @@
 // src/lib/sync-core/broadcast.ts
+import { acquireEventSource } from './shared-event-source';
+
 export interface EventSourceLike {
   close(): void;
   onopen: null | (() => void);
@@ -21,9 +23,11 @@ export function createBroadcaster(opts: {
 }): Broadcaster {
   const pollMs = opts.pollMs ?? 30_000;
   const debounceMs = opts.debounceMs ?? 500;
+  // 缺省走共享连接池：一页签一条真连接，NotificationBell 的那份订阅同路合并，
+  // HTTP/1.1 的 6 连接上限才撑得起多个页签（见 shared-event-source.ts 顶注）。
   const factory =
     opts.eventSourceFactory ??
-    (() => new EventSource('/api/v1/events') as unknown as EventSourceLike);
+    (() => acquireEventSource('/api/v1/events') as unknown as EventSourceLike);
 
   let es: EventSourceLike | null = null;
   let live = false;

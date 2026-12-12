@@ -62,12 +62,7 @@ export default defineConfig({
     // 满负荷全红（不是失败，是排队）。PG 连接数在整套里峰值只到 8/100，所以不是池打满。
     testTimeout: 20_000,
     hookTimeout: 30_000,
-    // 打真库的测试强制串行（单进程），避免并行时 beforeAll 互相踩唯一键
-    pool: 'forks',
-    poolOptions: {
-      forks: {
-        singleFork: true,
-      },
-    },
+    // 打真库的测试在 CI 中由 shell 循环串行执行，这里不再强制单进程
+    // pool: 'forks' 为默认值，保留即可
   },
 });

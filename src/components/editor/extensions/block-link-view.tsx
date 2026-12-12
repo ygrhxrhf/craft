@@ -102,7 +102,7 @@ export function BlockLinkView({ node, editor, updateAttributes, deleteNode }: No
                 setEditing(false);
               }
             }}
-            className="min-w-0 flex-1 rounded border border-border bg-background px-1.5 py-0.5 text-[13px] outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+            className="min-w-0 flex-1 rounded border border-border bg-background px-1.5 py-0.5 text-ui outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
           />
           <button
             type="button"
@@ -110,7 +110,7 @@ export function BlockLinkView({ node, editor, updateAttributes, deleteNode }: No
               updateAttributes({ title: draft.trim() || title });
               setEditing(false);
             }}
-            className="rounded bg-craft-accent px-2 py-0.5 text-[12px] text-white"
+            className="rounded bg-craft-accent px-2 py-0.5 text-meta text-white"
           >
             保存
           </button>

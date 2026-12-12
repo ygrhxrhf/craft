@@ -93,7 +93,7 @@ export function MentionUserMenu({ editor, query, documentId, range, onClose, ref
 
   return (
     <div className="max-h-64 w-72 overflow-y-auto rounded-lg border border-border bg-popover p-1.5 shadow-md">
-      <div className="px-2 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+      <div className="px-2 py-1.5 text-[var(--ui-xs-500-size)] font-semibold uppercase tracking-wider text-muted-foreground">
         提及人员
       </div>
       {people.length === 0 && (
@@ -118,7 +118,7 @@ export function MentionUserMenu({ editor, query, documentId, range, onClose, ref
           <span className="min-w-0 flex-1">
             <span className="block truncate text-sm">{mentionLabel(person)}</span>
             {person.name && person.email ? (
-              <span className="block truncate text-[11px] text-muted-foreground">{person.email}</span>
+              <span className="block truncate text-[var(--ui-xs-500-size)] text-muted-foreground">{person.email}</span>
             ) : null}
           </span>
         </button>

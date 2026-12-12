@@ -8,12 +8,24 @@ export const NAME_RE = /^[A-Za-z0-9._-]+$/;
 
 let overrideDir: string | null = null;
 
+// 缓存上传目录，避免重复计算和 Turbopack 追踪动态 process.cwd()
+let cachedUploadDir: string | null = null;
+
 export function setUploadDirForTest(dir: string | null): void {
   overrideDir = dir;
+  cachedUploadDir = null; // 清除缓存，测试时重新计算
+}
+
+function getUploadDir(): string {
+  if (cachedUploadDir) return cachedUploadDir;
+  // 允许通过环境变量指定上传目录，避免 Turbopack 因动态 process.cwd() 追踪整个项目
+  // 生产环境建议设置 UPLOAD_DIR=/app/uploads；开发环境默认 process.cwd()/uploads
+  cachedUploadDir = overrideDir ?? process.env.UPLOAD_DIR ?? path.join(process.cwd(), 'uploads');
+  return cachedUploadDir;
 }
 
 export function uploadDir(): string {
-  return overrideDir ?? path.join(process.cwd(), 'uploads');
+  return getUploadDir();
 }
 
 function safeStoredName(originalName: string): string {

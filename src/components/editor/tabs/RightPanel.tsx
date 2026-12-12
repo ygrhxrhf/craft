@@ -10,6 +10,7 @@ import { StyleTab } from './StyleTab';
 import { InfoTab } from './InfoTab';
 import type { Editor } from '@tiptap/react';
 import type { PageStyle } from '../themes/page-style';
+import { OnUpdateData } from '@/components/editor/types';
 import { LOADING } from '@/lib/browse/official-copy';
 
 export type RightTabId = 'insert' | 'format' | 'style' | 'info';
@@ -47,18 +48,7 @@ interface RightPanelProps {
   canComment?: boolean;
   /** G1667：文档自身的创建/更新时间与作者，由服务端页面带下来。 */
   docMeta?: { createdAt: string | null; updatedAt: string | null; authorName: string | null };
-  onUpdate: (data: {
-    title?: string;
-    icon?: string | null;
-    coverImage?: string | null;
-    coverType?: string | null;
-    coverImages?: string[];
-    coverShuffle?: boolean;
-    coverFrame?: { x: number; y: number; scale: number };
-    coverCropMask?: string | null;
-    width?: string | null;
-    pageStylePatch?: Partial<PageStyle>;
-  }) => void;
+  onUpdate: (data: OnUpdateData) => void;
 }
 
 export function RightPanel({

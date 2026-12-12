@@ -25,7 +25,7 @@ import {
  * path was missing, so 「每月 3 日和 15 日」 and 「最后一个周五」 could be read but never built.
  */
 const CHIP =
-  'rounded border border-border px-1.5 py-0.5 text-[11px] transition-colors hover:bg-muted aria-pressed:border-(--craft-accent) aria-pressed:bg-(--craft-accent)/10 aria-pressed:text-foreground';
+  'rounded border border-border px-1.5 py-0.5 text-[var(--ui-xs-500-size)] transition-colors hover:bg-muted aria-pressed:border-(--craft-accent) aria-pressed:bg-(--craft-accent)/10 aria-pressed:text-foreground';
 
 export function RecurrenceRuleEditor({
   raw,
@@ -116,7 +116,7 @@ export function RecurrenceRuleEditor({
 
       {axes.dynamic && <DynamicDayEditor raw={raw} onChange={onChange} />}
 
-      <p className="text-[11px] text-muted-foreground" data-testid="repeat-rule-summary">
+      <p className="text-[var(--ui-xs-500-size)] text-muted-foreground" data-testid="repeat-rule-summary">
         {describeRecurrence(raw) ?? '尚未选择重复规则'}
       </p>
     </div>
@@ -141,7 +141,7 @@ function DynamicDayEditor({ raw, onChange }: { raw: string | null; onChange: (ne
               type="button"
               data-testid="repeat-dynamic-chip"
               aria-pressed
-              className="rounded border border-(--craft-accent) bg-(--craft-accent)/10 px-1.5 py-0.5 text-[11px] transition-colors hover:bg-(--craft-accent)/20"
+              className="rounded border border-(--craft-accent) bg-(--craft-accent)/10 px-1.5 py-0.5 text-[var(--ui-xs-500-size)] transition-colors hover:bg-(--craft-accent)/20"
               onClick={() => toggleEntry(entry.type, entry.selector)}
             >
               {dynamicDayLabel(entry)} ×
@@ -152,7 +152,7 @@ function DynamicDayEditor({ raw, onChange }: { raw: string | null; onChange: (ne
       <div className="flex items-center gap-1">
         <select
           aria-label="第几个"
-          className="h-6 rounded border border-border bg-background px-1 text-[11px]"
+          className="h-6 rounded border border-border bg-background px-1 text-[var(--ui-xs-500-size)]"
           data-testid="repeat-dynamic-selector"
           value={String(ordinal)}
           onChange={(event) => {

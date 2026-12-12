@@ -872,13 +872,13 @@ function LinkToBlockCell({ value, onChange }: { value: any; onChange: (v: any) =
               onClick={() => pick(hit)}
             >
               <span className="min-w-0 max-w-full truncate">{hitLabel(hit.text)}</span>
-              <span className="text-[11px] text-muted-foreground">{hit.documentTitle}</span>
+              <span className="text-[var(--ui-xs-500-size)] text-muted-foreground">{hit.documentTitle}</span>
             </button>
           ))}
           {snapshot && (
             <button
               type="button"
-              className="mt-1 w-full rounded-sm px-2 py-1.5 text-left text-[12px] text-destructive hover:bg-muted"
+              className="mt-1 w-full rounded-sm px-2 py-1.5 text-left text-meta text-destructive hover:bg-muted"
               onClick={() => {
                 onChange(null);
                 setOpen(false);
@@ -969,7 +969,7 @@ function PersonCell({ value, onChange }: { value: any; onChange: (v: any) => voi
           {snapshot && (
             <button
               type="button"
-              className="mt-1 w-full rounded-sm px-2 py-1.5 text-left text-[12px] text-destructive hover:bg-muted"
+              className="mt-1 w-full rounded-sm px-2 py-1.5 text-left text-meta text-destructive hover:bg-muted"
               onClick={() => {
                 onChange(null);
                 setOpen(false);

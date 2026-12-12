@@ -147,7 +147,7 @@ export function TableToolbar({ editor }: TableToolbarProps) {
       options={{ placement: 'top' }}
       shouldShow={({ editor: ed }) => ed.isActive('table')}
     >
-      <div className="flex flex-wrap items-center gap-0.5 rounded-md bg-[rgb(250,250,250)] p-1 shadow-md transition-colors duration-150 ease-craft dark:bg-[#242424]">
+      <div className="flex flex-wrap items-center gap-0.5 rounded-md bg-editor-bg p-1 shadow-md transition-colors duration-150 ease-craft">
         <ToolButton
           title="左侧插入列"
           onClick={() => insertTableAxis(editor, 'column', 'before')}
@@ -377,7 +377,7 @@ export function TableToolbar({ editor }: TableToolbarProps) {
         <button
           type="button"
           onClick={() => setNotice(null)}
-          className="mt-2 rounded-md border border-border px-2 py-1 text-[11px] text-foreground/70 hover:bg-muted"
+          className="mt-2 rounded-md border border-border px-2 py-1 text-[var(--ui-xs-500-size)] text-foreground/70 hover:bg-muted"
         >
           知道了
         </button>

@@ -288,7 +288,7 @@ export function FindReplacePanel({ editor, documentId }: { editor: Editor | null
                   useFindReplaceStore.getState().openWith(false);
                   setTitleMenu(false);
                 }}
-                className="flex w-full items-center px-3 py-1.5 text-left text-[13px] hover:bg-foreground/4"
+                className="flex w-full items-center px-3 py-1.5 text-left text-ui hover:bg-foreground/4"
               >
                 查找
               </button>
@@ -299,7 +299,7 @@ export function FindReplacePanel({ editor, documentId }: { editor: Editor | null
                   useFindReplaceStore.getState().openWith(true);
                   setTitleMenu(false);
                 }}
-                className="flex w-full items-center px-3 py-1.5 text-left text-[13px] hover:bg-foreground/4"
+                className="flex w-full items-center px-3 py-1.5 text-left text-ui hover:bg-foreground/4"
               >
                 查找和替换
               </button>
@@ -437,7 +437,7 @@ export function FindReplacePanel({ editor, documentId }: { editor: Editor | null
                 <span className="min-w-0 flex-1 truncate font-medium text-foreground">{hit.title}</span>
                 <span className="shrink-0 tabular-nums text-muted-foreground">{hit.count}</span>
               </span>
-              <span className="line-clamp-2 text-[11px] leading-4 text-muted-foreground">
+              <span className="line-clamp-2 text-[var(--ui-xs-500-size)] leading-4 text-muted-foreground">
                 {hit.before}
                 <mark className="bg-craft-accent/25 text-foreground">{hit.hit}</mark>
                 {hit.after}
@@ -462,7 +462,7 @@ export function FindReplacePanel({ editor, documentId }: { editor: Editor | null
               aria-pressed={row.pressed}
               onClick={row.select}
               className={cn(
-                'flex w-full items-center gap-2 px-3 py-1.5 text-left text-[13px] text-foreground/80 hover:bg-foreground/4',
+                'flex w-full items-center gap-2 px-3 py-1.5 text-left text-ui text-foreground/80 hover:bg-foreground/4',
                 row.divider && 'border-t border-border',
               )}
             >

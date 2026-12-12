@@ -205,7 +205,7 @@ export default function CalendarPage() {
                   setMonth(today);
                   setEarlierDays(0);
                 }}
-                className="mb-2 w-full rounded-md px-2 py-1 text-left text-[13px] text-foreground/70 transition-colors hover:bg-foreground/4 hover:text-foreground"
+                className="mb-2 w-full rounded-md px-2 py-1 text-left text-ui text-foreground/70 transition-colors hover:bg-foreground/4 hover:text-foreground"
               >
                 {TODAY_LABEL}
               </button>

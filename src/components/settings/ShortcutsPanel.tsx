@@ -127,26 +127,26 @@ export function ShortcutsPanel() {
           className="flex min-h-9 items-center justify-between gap-4"
         >
           <span className="flex min-w-0 flex-1 flex-col">
-            <span className="truncate text-[13px]">{row.label}</span>
+            <span className="truncate text-ui">{row.label}</span>
             {row.alt && (
               <span className="mt-1 flex items-center gap-1">
-                <span className={cn('text-[12px] text-(--foreground-500)', row.alt.unbound && 'opacity-45')}>
+                <span className={cn('text-meta text-(--foreground-500)', row.alt.unbound && 'opacity-45')}>
                   {row.alt.conjunction}
                 </span>
                 {renderCaps(row.alt.caps, row.alt.unbound)}
                 {row.alt.unbound && (
-                  <span className="text-[10px] text-(--foreground-500)">{row.official ? '未接入' : '本机未绑'}</span>
+                  <span className="text-caption text-(--foreground-500)">{row.official ? '未接入' : '本机未绑'}</span>
                 )}
               </span>
             )}
           </span>
           {row.emptyTag === '本机未绑' ? (
-            <span className="shrink-0 text-[12px] text-(--foreground-500)">本机未绑</span>
+            <span className="shrink-0 text-meta text-(--foreground-500)">本机未绑</span>
           ) : (
             <>
               {renderCaps(row.caps, row.unbound)}
               {row.unbound && (
-                <span className="shrink-0 text-[10px] text-(--foreground-500)">{row.emptyTag ?? '未接入'}</span>
+                <span className="shrink-0 text-caption text-(--foreground-500)">{row.emptyTag ?? '未接入'}</span>
               )}
             </>
           )}
@@ -157,15 +157,15 @@ export function ShortcutsPanel() {
 
   const renderTab = (entry: RosterTab) => (
     <div className="space-y-5" data-testid={`shortcuts-tab-body-${entry.tab.id}`}>
-      <h2 className="text-[16px] font-semibold">{entry.tab.label}</h2>
+      <h2 className="text-[var(--ui-xxl-400-size)] font-semibold">{entry.tab.label}</h2>
       {entry.unsectioned.length > 0 && renderRows(entry.unsectioned)}
       {entry.sections.map((section) => (
         <section key={section.section.id} data-testid={`shortcuts-section-${section.section.id}`}>
-          <h3 className="text-[13px] font-medium uppercase tracking-wide text-(--foreground-500)">
+          <h3 className="text-ui font-medium uppercase tracking-wide text-(--foreground-500)">
             {section.section.title}
           </h3>
           {section.rows.length === 0 ? (
-            <p className="mt-1 text-[13px] text-(--foreground-500)">本地暂无绑定。</p>
+            <p className="mt-1 text-ui text-(--foreground-500)">本地暂无绑定。</p>
           ) : (
             renderRows(section.rows)
           )}
@@ -200,7 +200,7 @@ export function ShortcutsPanel() {
           data-testid={`shortcuts-category-${tab.id}`}
           onClick={() => setActive(tab.id)}
           className={cn(
-            'flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-left text-[13px] transition-colors',
+            'flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-left text-ui transition-colors',
             active === tab.id
               ? 'bg-(--craft-accent) text-white'
               : 'border border-transparent text-foreground/60 hover:bg-foreground/4',
@@ -220,7 +220,7 @@ export function ShortcutsPanel() {
 
   return (
     <div className="space-y-4" data-testid="shortcuts-panel" data-nav={narrow ? 'compact' : 'sidebar'}>
-      <p className="text-[13px] text-(--foreground-500)">官方快捷键全集；灰显「未接入」表示本机尚未绑定。</p>
+      <p className="text-ui text-(--foreground-500)">官方快捷键全集；灰显「未接入」表示本机尚未绑定。</p>
       <div className={cn('gap-6', narrow ? 'flex flex-col' : 'flex')}>
         {rail}
         <div className="min-w-0 flex-1">{renderTab(selected)}</div>

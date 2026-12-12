@@ -58,12 +58,15 @@ describe('the left tool tabs (G100)', () => {
     ]);
   });
 
-  it('is mounted on the editor, with 查找和替换 routed to the existing bar', () => {
+  it('is mounted as the document panel, with 查找和替换 routed to the existing bar', () => {
     const editor = readFileSync(join(process.cwd(), 'src/components/editor/DocumentEditor.tsx'), 'utf8');
-    expect(editor).toContain('<LeftToolRail editor={editor} />');
-    const rail = readFileSync(join(process.cwd(), 'src/components/editor/LeftToolRail.tsx'), 'utf8');
-    expect(rail).toContain('useFindReplaceStore.getState().openWith(false)');
-    expect(rail).toContain("data-testid={`left-tool-${tab.id}`}");
-    expect(rail).toContain('data-testid="left-tool-rail"');
+    expect(editor).toContain('<DocumentPanel');
+    expect(editor).not.toContain('<LeftToolRail');
+    const panel = readFileSync(join(process.cwd(), 'src/components/editor/DocumentPanel.tsx'), 'utf8');
+    expect(panel).toContain('useFindReplaceStore.getState().openWith(false)');
+    expect(panel).toContain("data-testid={`left-tool-${id}`}");
+    expect(panel).toContain('data-testid="left-tool-rail"');
+    expect(panel).toContain('data-testid="left-view-folders"');
+    expect(panel).toContain('data-testid="left-view-document"');
   });
 });

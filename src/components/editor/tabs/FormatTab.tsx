@@ -129,7 +129,7 @@ function GroupHeader({ label, mixed }: { label: string; mixed: boolean }) {
       {label}
       {mixed && (
         <span
-          className="rounded border border-dashed border-foreground/30 px-1 text-[10px] normal-case tracking-normal text-foreground/60"
+          className="rounded border border-dashed border-foreground/30 px-1 text-caption normal-case tracking-normal text-foreground/60"
           data-mixed-indicator=""
         >
           {MIXED_LABEL}
@@ -299,13 +299,13 @@ export function FormatTab({ editor }: FormatTabProps) {
         <div className="mt-2 space-y-4">
       {/* Block font size */}
       <section>
-        <h4 className="mb-2 text-[10px] font-medium uppercase tracking-wider text-muted-foreground/60">字号</h4>
+        <h4 className="mb-2 text-caption font-medium uppercase tracking-wider text-muted-foreground/60">字号</h4>
         <div className="flex items-center gap-1">
           <button
             type="button"
             aria-label="减小字号"
             onClick={() => editor.chain().focus().stepFontSize(-1).run()}
-            className="flex-1 rounded-md border border-border py-1.5 text-[13px] transition-colors hover:bg-muted"
+            className="flex-1 rounded-md border border-border py-1.5 text-ui transition-colors hover:bg-muted"
           >
             A−
           </button>
@@ -320,7 +320,7 @@ export function FormatTab({ editor }: FormatTabProps) {
             type="button"
             aria-label="增大字号"
             onClick={() => editor.chain().focus().stepFontSize(1).run()}
-            className="flex-1 rounded-md border border-border py-1.5 text-[13px] transition-colors hover:bg-muted"
+            className="flex-1 rounded-md border border-border py-1.5 text-ui transition-colors hover:bg-muted"
           >
             A＋
           </button>
@@ -512,7 +512,7 @@ export function FormatTab({ editor }: FormatTabProps) {
                     aria-pressed={active === null}
                     onClick={() => applyDecoration(host, kind, null)}
                     className={cn(
-                      'flex size-5 items-center justify-center rounded-full border border-dashed border-foreground/30 text-[10px] text-foreground/55',
+                      'flex size-5 items-center justify-center rounded-full border border-dashed border-foreground/30 text-caption text-foreground/55',
                       active === null && 'border-solid border-craft-accent text-craft-accent'
                     )}
                   >
@@ -537,7 +537,7 @@ export function FormatTab({ editor }: FormatTabProps) {
               onClick={() => control.apply(host)}
               style={{ fontFamily: control.id ? getFontStack(control.id) : undefined }}
               className={cn(
-                'rounded-md border px-1 py-1.5 text-[11px] transition-colors duration-150 ease-craft hover:bg-foreground/4',
+                'rounded-md border px-1 py-1.5 text-[var(--ui-xs-500-size)] transition-colors duration-150 ease-craft hover:bg-foreground/4',
                 decorations.font === control.id
                   ? 'border-craft-accent bg-craft-accent/10 text-foreground ring-1 ring-craft-accent'
                   : 'border-foreground/8 bg-card text-foreground/55'

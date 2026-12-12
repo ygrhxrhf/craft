@@ -137,7 +137,7 @@ export function DocumentCard({
             data-testid={`card-preview-${doc.id}`}
             className="mt-2 min-h-0 w-full flex-1 overflow-hidden rounded-lg border border-foreground/8 bg-background px-2 py-1.5"
           >
-            <p className="line-clamp-8 whitespace-pre-wrap break-words text-[11px] leading-[15px] text-foreground/55">
+            <p className="line-clamp-8 whitespace-pre-wrap break-words text-[var(--ui-xs-500-size)] leading-[15px] text-foreground/55">
               {doc.previewText}
             </p>
           </div>
@@ -184,7 +184,7 @@ export function DocumentCard({
             event.preventDefault();
             setMenuAt({ x: event.clientX, y: event.clientY });
           }}
-          className="group relative block rounded-[10px] transition-colors duration-300 hover:bg-foreground/[0.03]"
+          className="group relative block rounded-lg transition-colors duration-300 hover:bg-foreground/[0.03]"
         >
           {body}
         </Link>
@@ -193,7 +193,7 @@ export function DocumentCard({
           data-item-id={doc.id}
           aria-selected={selectable ? selected : undefined}
           onClick={selectable ? () => onToggleSelect?.(doc.id) : undefined}
-          className="group relative block rounded-[10px] transition-colors duration-300 hover:bg-foreground/[0.03]"
+          className="group relative block rounded-lg transition-colors duration-300 hover:bg-foreground/[0.03]"
         >
           {body}
         </div>

@@ -28,7 +28,7 @@ export default async function AuthorizePage({
     return (
       <div className="mx-auto flex min-h-screen max-w-md flex-col items-center justify-center gap-3 px-6 text-center">
         <h1 className="text-[17px] font-semibold">无法授权</h1>
-        <p className="text-[13px] text-foreground/55">这个站点未注册，或回调地址不在允许列表里。</p>
+        <p className="text-ui text-foreground/55">这个站点未注册，或回调地址不在允许列表里。</p>
       </div>
     );
   }

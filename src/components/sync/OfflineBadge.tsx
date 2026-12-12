@@ -65,7 +65,7 @@ export function OfflineBadge({
     <span
       data-testid="offline-badge"
       className={cn(
-        'rounded bg-foreground/8 px-1.5 py-0.5 text-[10px] text-foreground/55',
+        'rounded bg-foreground/8 px-1.5 py-0.5 text-caption text-foreground/55',
         className,
       )}
     >

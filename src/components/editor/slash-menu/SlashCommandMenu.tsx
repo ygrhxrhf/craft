@@ -107,7 +107,7 @@ export function SlashCommandMenu({ rows, selectedIndex, onRun, onDrill, onBack }
               </div>
               <span className="min-w-0 flex-1 truncate">{row.label}</span>
               {row.drill && <ChevronRight className="size-3.5 shrink-0 text-foreground/35" />}
-              {disabled && <span className="shrink-0 text-[10px] text-foreground/40">未接入</span>}
+              {disabled && <span className="shrink-0 text-caption text-foreground/40">未接入</span>}
             </button>
           );
         })}

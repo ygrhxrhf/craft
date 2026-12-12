@@ -30,9 +30,9 @@ export function SidebarTags() {
   return (
     <SidebarSection title="标签">
       {rows === null ? (
-        <p className="px-1.5 py-1 text-[12px] leading-4 text-sidebar-foreground/45">加载中…</p>
+        <p className="px-1.5 py-1 text-meta leading-4 text-sidebar-foreground/45">加载中…</p>
       ) : rows.length === 0 ? (
-        <p className="px-1.5 py-1 text-[12px] leading-4 text-sidebar-foreground/45">固定关键标签以便快速访问</p>
+        <p className="px-1.5 py-1 text-meta leading-4 text-sidebar-foreground/45">固定关键标签以便快速访问</p>
       ) : (
         rows.map((tag) => (
           <Link

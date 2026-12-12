@@ -32,7 +32,7 @@ export default async function TagDetailPage({ params }: TagPageProps) {
     <div className="flex-1 overflow-y-auto">
       <AppPageHeader title={group.name} />
       <AppPageContainer>
-        <p className="mb-4 text-[13px] text-muted-foreground">{formatDocCount(group.documents.length)}</p>
+        <p className="mb-4 text-ui text-muted-foreground">{formatDocCount(group.documents.length)}</p>
         {group.documents.length > 0 ? (
           <BrowseGrid>
             {group.documents.map((doc) => (

@@ -57,7 +57,7 @@ describe('task zero-state card and tabs (G1077)', () => {
     expect(source).toContain('data-testid="tasks-zero-state-idle"');
     expect(source).toContain('data-testid="tasks-zero-state-action"');
     expect(source).toContain('h-[180px]');
-    expect(source).toContain('rounded-[15px]');
+    expect(source).toContain('rounded-xl');
     expect(source).toContain('aria-label={TASKS_ADD_TASK}');
     // 换脸而非叠加：idle 在 hover 时退到 0，action 才进到 1。
     expect(source).toContain('group-hover:opacity-0 group-focus-visible:opacity-0');

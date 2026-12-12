@@ -67,6 +67,10 @@
   --radius-2xl: 20px;
   --radius-3xl: 24px;
   --radius-4xl: 28px;
+  /* 批 1 补档：Tooltip 箭头 3px、SidebarHeader 首字圆点 5px */
+  --radius-xs: 3px;
+  --radius-5: 5px;
+  /* CalendarTimeline 按钮 13px：介于 lg(12px) 与 xl(16px) 之间，故意保留精确值 */
 }
 
 /* ═══════════════════════════════════════════

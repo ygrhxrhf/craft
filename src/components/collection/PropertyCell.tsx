@@ -249,7 +249,7 @@ function CheckboxCell({ value, onChange }: { value: any; onChange: (v: any) => v
         aria-checked={Boolean(value)}
         onClick={() => onChange(!value)}
         className={cn(
-          'relative h-6 w-[39px] rounded-lg transition-colors duration-300',
+          'relative h-6 w-[39px] rounded-[12px] transition-colors duration-300',
           value ? 'bg-[var(--accent-500)]' : 'bg-input',
         )}
       >

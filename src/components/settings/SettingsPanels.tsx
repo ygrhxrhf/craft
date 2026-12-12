@@ -151,11 +151,11 @@ function RowCard({ className, children }: { className?: string; children: React.
 }
 
 function GroupTitle({ children }: { children: React.ReactNode }) {
-  return <h3 className="text-[15px] font-semibold">{children}</h3>;
+  return <h3 className="text-body font-semibold">{children}</h3>;
 }
 
 function GroupDesc({ children }: { children: React.ReactNode }) {
-  return <p className="mt-1 text-[13px] text-foreground/55">{children}</p>;
+  return <p className="mt-1 text-ui text-foreground/55">{children}</p>;
 }
 
 /**
@@ -173,7 +173,7 @@ function NotifySwitch({
   onChange: (next: boolean) => void;
 }) {
   if (value === undefined) {
-    return <span className="text-[12px] text-foreground/45">载入中…</span>;
+    return <span className="text-meta text-foreground/45">载入中…</span>;
   }
   return (
     <Switch
@@ -605,7 +605,7 @@ export function SettingsPanel({ section, profile, spaceName }: PanelProps) {
       return (
         <div className="space-y-6">
           {spaceError && (
-            <p role="status" className="text-[12px] text-destructive">
+            <p role="status" className="text-meta text-destructive">
               {spaceError}
             </p>
           )}
@@ -614,7 +614,7 @@ export function SettingsPanel({ section, profile, spaceName }: PanelProps) {
               <SpaceIcon
                 icon={space?.icon}
                 initial={(space?.name ?? spaceName ?? '我').slice(0, 1)}
-                className="size-32 rounded-[28px] text-5xl"
+                className="size-32 rounded-4xl text-5xl"
               />
               {/* G179/G1661：官方是图标右下角的相机圆钮，不是下方文字链接。
                   owner 才有能力，失败给一句、选择器保持打开。 */}
@@ -660,7 +660,7 @@ export function SettingsPanel({ section, profile, spaceName }: PanelProps) {
           <RowCard className="flex items-center justify-between px-4 py-3">
             <div className="min-w-0">
               <div className="text-xs text-foreground/55">空间名称</div>
-              <div className="mt-1 truncate text-[15px]">{space?.name ?? spaceName}</div>
+              <div className="mt-1 truncate text-body">{space?.name ?? spaceName}</div>
             </div>
             {space?.capabilities.canChangeSettings ? (
               <button
@@ -691,11 +691,11 @@ export function SettingsPanel({ section, profile, spaceName }: PanelProps) {
           {space && (
             <RowCard className="px-4 py-3">
               <div className="text-xs text-foreground/55">你的空间角色</div>
-              <div className="mt-1 text-[15px]">
+              <div className="mt-1 text-body">
                 {space.role === 'owner' ? '所有者' : space.role === 'guest' ? '访客' : '成员'}
               </div>
               {/* G324：官方那句角色说明逐字（guest 档是本地词）。 */}
-              <p className="mt-1 text-[12px] text-foreground/55">{space.roleDescription}</p>
+              <p className="mt-1 text-meta text-foreground/55">{space.roleDescription}</p>
             </RowCard>
           )}
           {/* G228：邀成员——owner 才有能力（`canInviteMembers`）。非成员＝访客 ⇒ 先出后果确认框
@@ -735,7 +735,7 @@ export function SettingsPanel({ section, profile, spaceName }: PanelProps) {
                     }
                   });
                 }}
-                className="flex items-center gap-2 text-[13px] font-medium text-(--craft-accent)"
+                className="flex items-center gap-2 text-ui font-medium text-(--craft-accent)"
               >
                 <SquarePlus className="size-4" />
                 邀请新成员
@@ -746,8 +746,8 @@ export function SettingsPanel({ section, profile, spaceName }: PanelProps) {
                   data-testid="invite-already-member"
                   className="mt-2 rounded-lg bg-foreground/4 px-3 py-2"
                 >
-                  <div className="text-[13px] font-medium">{INVITE_ALREADY_MEMBER_TITLE}</div>
-                  <p className="mt-0.5 text-[12px] text-foreground/55">
+                  <div className="text-ui font-medium">{INVITE_ALREADY_MEMBER_TITLE}</div>
+                  <p className="mt-0.5 text-meta text-foreground/55">
                     {INVITE_ALREADY_MEMBER_SUBTITLE}
                   </p>
                 </div>
@@ -763,7 +763,7 @@ export function SettingsPanel({ section, profile, spaceName }: PanelProps) {
           <RowCard className="flex items-center justify-between px-4 py-3">
             <div>
               <div className="text-xs text-foreground/55">craft.me 链接</div>
-              <div className="mt-1 text-[15px] text-(--craft-accent)">craft.me/s/crafty</div>
+              <div className="mt-1 text-body text-(--craft-accent)">craft.me/s/crafty</div>
             </div>
             <EditIcon />
           </RowCard>
@@ -772,11 +772,11 @@ export function SettingsPanel({ section, profile, spaceName }: PanelProps) {
               <div className="min-w-0">
                 <div className="text-xs text-foreground/55">自定义域名</div>
                 {/* G183：四态生命周期（未设置→已声明→已验证／已断开），域名有真列可落。 */}
-                <div className="mt-1 truncate text-[15px]">
+                <div className="mt-1 truncate text-body">
                   {domain?.domain ?? (domain?.state === 'disconnected' ? '已断开 · craft.me' : '未设置')}
                 </div>
                 {domain && domain.state !== 'unset' && (
-                  <p className="mt-0.5 text-[12px] text-foreground/55">{DOMAIN_STATE_LABELS[domain.state]}</p>
+                  <p className="mt-0.5 text-meta text-foreground/55">{DOMAIN_STATE_LABELS[domain.state]}</p>
                 )}
               </div>
               <div className="flex shrink-0 gap-1">
@@ -799,7 +799,7 @@ export function SettingsPanel({ section, profile, spaceName }: PanelProps) {
                         }
                       });
                     }}
-                    className="rounded-md px-2 py-1 text-[12px] text-(--craft-accent) hover:bg-foreground/4"
+                    className="rounded-md px-2 py-1 text-meta text-(--craft-accent) hover:bg-foreground/4"
                   >
                     设置域名
                   </button>
@@ -813,7 +813,7 @@ export function SettingsPanel({ section, profile, spaceName }: PanelProps) {
                         setDomainError('验证失败，请重试');
                       });
                     }}
-                    className="rounded-md px-2 py-1 text-[12px] text-(--craft-accent) hover:bg-foreground/4"
+                    className="rounded-md px-2 py-1 text-meta text-(--craft-accent) hover:bg-foreground/4"
                   >
                     验证 DNS
                   </button>
@@ -833,7 +833,7 @@ export function SettingsPanel({ section, profile, spaceName }: PanelProps) {
                         setDomain(await disconnectDomain());
                       });
                     }}
-                    className="rounded-md px-2 py-1 text-[12px] text-destructive hover:bg-foreground/4"
+                    className="rounded-md px-2 py-1 text-meta text-destructive hover:bg-foreground/4"
                   >
                     断开
                   </button>
@@ -843,10 +843,10 @@ export function SettingsPanel({ section, profile, spaceName }: PanelProps) {
             {/* G183：外部域展示 DNS 记录表（名称/主机、值/指向）。 */}
             {domain?.tier === 'external' && domain.dnsRecords.length > 0 && (
               <div className="mt-3 rounded-lg border border-border">
-                <div className="border-b border-border px-3 py-1.5 text-[12px] font-medium">
+                <div className="border-b border-border px-3 py-1.5 text-meta font-medium">
                   {DNS_RECORD_TABLE.title}
                 </div>
-                <table className="w-full text-[12px]">
+                <table className="w-full text-meta">
                   <thead>
                     <tr className="text-foreground/55">
                       <th className="px-3 py-1 text-left font-normal">{DNS_RECORD_TABLE.nameColumn}</th>
@@ -865,7 +865,7 @@ export function SettingsPanel({ section, profile, spaceName }: PanelProps) {
               </div>
             )}
             {domainError && (
-              <p role="status" className="mt-2 text-[12px] text-destructive">
+              <p role="status" className="mt-2 text-meta text-destructive">
                 {domainError}
               </p>
             )}
@@ -880,7 +880,7 @@ export function SettingsPanel({ section, profile, spaceName }: PanelProps) {
               只是在所有位置隐藏；同一处还有"每用户×每空间"的作用域句。 */}
           <RowCard className="px-4 py-3">
             <div className="flex items-center justify-between">
-              <div className="text-[13px] font-medium">{USE_TAGS_LABEL}</div>
+              <div className="text-ui font-medium">{USE_TAGS_LABEL}</div>
               <Switch
                 checked={!tagsHidden}
                 aria-label={USE_TAGS_LABEL}
@@ -889,7 +889,7 @@ export function SettingsPanel({ section, profile, spaceName }: PanelProps) {
                 className="data-checked:bg-(--craft-accent)"
               />
             </div>
-            <p className="mt-1 text-[12px] text-foreground/45">{TAGS_SCOPE_NOTE}</p>
+            <p className="mt-1 text-meta text-foreground/45">{TAGS_SCOPE_NOTE}</p>
             {confirmingTagsOff && (
               <div
                 role="alertdialog"
@@ -897,20 +897,20 @@ export function SettingsPanel({ section, profile, spaceName }: PanelProps) {
                 data-testid="tags-off-confirm"
                 className="mt-3 rounded-lg border border-border px-3 py-2"
               >
-                <div className="text-[13px] font-medium">{TAGS_OFF_CONFIRM_TITLE}</div>
-                <p className="mt-1 text-[12px] text-foreground/55">{TAGS_OFF_CONFIRM_DESC}</p>
+                <div className="text-ui font-medium">{TAGS_OFF_CONFIRM_TITLE}</div>
+                <p className="mt-1 text-meta text-foreground/55">{TAGS_OFF_CONFIRM_DESC}</p>
                 <div className="mt-2 flex justify-end gap-2">
                   <button
                     type="button"
                     onClick={() => setConfirmingTagsOff(false)}
-                    className="rounded-md px-2.5 py-1 text-[12px] text-foreground/70 hover:bg-foreground/4"
+                    className="rounded-md px-2.5 py-1 text-meta text-foreground/70 hover:bg-foreground/4"
                   >
                     {TAGS_KEEP_ON}
                   </button>
                   <button
                     type="button"
                     onClick={() => applyTagsHidden(true)}
-                    className="rounded-md bg-(--craft-accent) px-2.5 py-1 text-[12px] text-white"
+                    className="rounded-md bg-(--craft-accent) px-2.5 py-1 text-meta text-white"
                   >
                     {TAGS_OFF_CONFIRM}
                   </button>
@@ -918,7 +918,7 @@ export function SettingsPanel({ section, profile, spaceName }: PanelProps) {
               </div>
             )}
             {tagSwitchError && (
-              <p role="status" className="mt-2 text-[12px] text-destructive">
+              <p role="status" className="mt-2 text-meta text-destructive">
                 {tagSwitchError}
               </p>
             )}
@@ -926,12 +926,12 @@ export function SettingsPanel({ section, profile, spaceName }: PanelProps) {
           {/* G173：官方「管理固定标签」入口 + 固定关键标签的引导句 / 到上限那句。 */}
           <RowCard className="flex items-center justify-between px-4 py-3">
             <div>
-              <div className="text-[13px] font-medium">{MANAGE_PINNED}</div>
-              <p className="mt-0.5 text-[12px] text-foreground/45">{pinnedCount >= PINNED_TAG_LIMIT ? PINNED_LIMIT_REACHED : PIN_KEY_TAGS_HINT}</p>
+              <div className="text-ui font-medium">{MANAGE_PINNED}</div>
+              <p className="mt-0.5 text-meta text-foreground/45">{pinnedCount >= PINNED_TAG_LIMIT ? PINNED_LIMIT_REACHED : PIN_KEY_TAGS_HINT}</p>
             </div>
             <Link
               href="/tags"
-              className="rounded-md border border-border px-2.5 py-1 text-[12px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+              className="rounded-md border border-border px-2.5 py-1 text-meta text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
             >
               管理
             </Link>
@@ -950,19 +950,19 @@ export function SettingsPanel({ section, profile, spaceName }: PanelProps) {
                   }}
                   placeholder={TEXT_TO_IGNORE}
                   aria-label={TEXT_TO_IGNORE}
-                  className="min-w-0 flex-1 rounded-md border border-border bg-transparent px-2 py-1 text-[13px] outline-none focus:border-foreground/30"
+                  className="min-w-0 flex-1 rounded-md border border-border bg-transparent px-2 py-1 text-ui outline-none focus:border-foreground/30"
                 />
                 <button
                   type="button"
                   disabled={savingIgnore || !ignoreDraft.trim()}
                   onClick={() => void addIgnore()}
-                  className="shrink-0 rounded-md border border-border px-2.5 py-1 text-[12px] transition-colors hover:bg-muted disabled:opacity-40"
+                  className="shrink-0 rounded-md border border-border px-2.5 py-1 text-meta transition-colors hover:bg-muted disabled:opacity-40"
                 >
                   {ADD_RULE_LABEL}
                 </button>
               </div>
               {ignoreRules.length === 0 ? (
-                <p className="text-[12px] text-foreground/45">还没有忽略规则</p>
+                <p className="text-meta text-foreground/45">还没有忽略规则</p>
               ) : (
                 ignoreRules.map((rule) => (
                   <div
@@ -970,14 +970,14 @@ export function SettingsPanel({ section, profile, spaceName }: PanelProps) {
                     className="flex items-start justify-between gap-3 border-t border-foreground/6 pt-2"
                   >
                     <div className="min-w-0">
-                      <div className="truncate text-[13px] font-medium">{rule.text}</div>
+                      <div className="truncate text-ui font-medium">{rule.text}</div>
                       {ignoreMatches[rule.id]?.length ? (
-                        <p className="mt-0.5 text-[12px] text-foreground/45">
+                        <p className="mt-0.5 text-meta text-foreground/45">
                           {ignoredByRuleLabel(ignoreMatches[rule.id])}
                         </p>
                       ) : null}
                     </div>
-                    <div className="flex shrink-0 gap-2 text-[12px] text-foreground/55">
+                    <div className="flex shrink-0 gap-2 text-meta text-foreground/55">
                       <button
                         type="button"
                         aria-label={`重命名规则 ${rule.text}`}
@@ -1001,7 +1001,7 @@ export function SettingsPanel({ section, profile, spaceName }: PanelProps) {
                 ))
               )}
               {ignoreError && (
-                <p role="status" className="text-[12px] text-destructive">
+                <p role="status" className="text-meta text-destructive">
                   {ignoreError}
                 </p>
               )}
@@ -1028,7 +1028,7 @@ export function SettingsPanel({ section, profile, spaceName }: PanelProps) {
                   </div>
                   <div
                     className={cn(
-                      'mt-2 text-center text-[13px]',
+                      'mt-2 text-center text-ui',
                       selected ? 'font-medium text-(--craft-accent)' : 'text-foreground/45'
                     )}
                   >
@@ -1039,7 +1039,7 @@ export function SettingsPanel({ section, profile, spaceName }: PanelProps) {
             })}
           </RowCard>
           <RowCard className="w-[360px] p-4">
-            <div className="text-[15px] font-semibold">强调色</div>
+            <div className="text-body font-semibold">强调色</div>
             <div className="mt-0.5 text-xs text-foreground/55">选择强调色</div>
             <div className="mt-3 flex gap-3">
               {ACCENT_KEYS.map((key) => (
@@ -1069,8 +1069,8 @@ export function SettingsPanel({ section, profile, spaceName }: PanelProps) {
       // like it opens a list and then does nothing.
       return (
         <RowCard className="flex w-[360px] items-center justify-between px-4 py-3">
-          <div className="text-[13px] font-medium">语言</div>
-          <div className="text-[13px] text-foreground/70">简体中文</div>
+          <div className="text-ui font-medium">语言</div>
+          <div className="text-ui text-foreground/70">简体中文</div>
         </RowCard>
       );
 
@@ -1094,7 +1094,7 @@ export function SettingsPanel({ section, profile, spaceName }: PanelProps) {
             {space?.teamId ? SCOPE_COPY.override.label : SCOPE_COPY.personal.label}
           </p>
           <RowCard className="px-4 py-3">
-            <div className="text-[13px] font-medium">编辑器字体</div>
+            <div className="text-ui font-medium">编辑器字体</div>
             <div className="mt-2 flex flex-wrap gap-2">
               {fontOptions.map(({ value, label }) => (
                 <button
@@ -1102,7 +1102,7 @@ export function SettingsPanel({ section, profile, spaceName }: PanelProps) {
                   type="button"
                   onClick={() => setPref({ editorFont: value })}
                   className={cn(
-                    'rounded-lg px-3 py-1.5 text-[13px] transition-colors hover:bg-foreground/4',
+                    'rounded-lg px-3 py-1.5 text-ui transition-colors hover:bg-foreground/4',
                     prefs?.editorFont === value && 'bg-foreground/8 font-medium'
                   )}
                 >
@@ -1113,8 +1113,8 @@ export function SettingsPanel({ section, profile, spaceName }: PanelProps) {
           </RowCard>
           {/* G160：官方 preferences.advanced.completed.task.appearance.*（标题/说明/三档标签逐字） */}
           <RowCard className="px-4 py-3">
-            <div className="text-[13px] font-medium">{COMPLETED_TASK_APPEARANCE_TITLE}</div>
-            <p className="mt-0.5 text-[12px] text-muted-foreground">{COMPLETED_TASK_APPEARANCE_DESC}</p>
+            <div className="text-ui font-medium">{COMPLETED_TASK_APPEARANCE_TITLE}</div>
+            <p className="mt-0.5 text-meta text-muted-foreground">{COMPLETED_TASK_APPEARANCE_DESC}</p>
             <div className="mt-2 flex flex-wrap gap-2">
               {COMPLETED_TASK_APPEARANCES.map((value) => (
                 <button
@@ -1123,7 +1123,7 @@ export function SettingsPanel({ section, profile, spaceName }: PanelProps) {
                   aria-label={`完成任务的外观：${COMPLETED_TASK_APPEARANCE_LABELS[value]}`}
                   onClick={() => setPref({ completedTaskAppearance: value })}
                   className={cn(
-                    'rounded-lg px-3 py-1.5 text-[13px] transition-colors hover:bg-foreground/4',
+                    'rounded-lg px-3 py-1.5 text-ui transition-colors hover:bg-foreground/4',
                     prefs?.completedTaskAppearance === value && 'bg-foreground/8 font-medium'
                   )}
                 >
@@ -1133,7 +1133,7 @@ export function SettingsPanel({ section, profile, spaceName }: PanelProps) {
             </div>
           </RowCard>
           <RowCard className="px-4 py-3">
-            <div className="text-[13px] font-medium">编辑器宽度</div>
+            <div className="text-ui font-medium">编辑器宽度</div>
             <div className="mt-2 flex flex-wrap gap-2">
               {widthOptions.map(({ value, label }) => (
                 <button
@@ -1141,7 +1141,7 @@ export function SettingsPanel({ section, profile, spaceName }: PanelProps) {
                   type="button"
                   onClick={() => setPref({ editorWidth: value })}
                   className={cn(
-                    'rounded-lg px-3 py-1.5 text-[13px] transition-colors hover:bg-foreground/4',
+                    'rounded-lg px-3 py-1.5 text-ui transition-colors hover:bg-foreground/4',
                     prefs?.editorWidth === value && 'bg-foreground/8 font-medium'
                   )}
                 >
@@ -1153,7 +1153,7 @@ export function SettingsPanel({ section, profile, spaceName }: PanelProps) {
           {/* G161：官方高级设置里的「每日笔记默认显示」——本地这面旗已存在于浏览页
               （`craft.browse.showDailyNotes`），这里把它也放到高级设置里，同一面旗、同一默认值。 */}
           <RowCard className="flex items-center justify-between px-4 py-3">
-            <div className="text-[13px] font-medium">每日笔记默认显示</div>
+            <div className="text-ui font-medium">每日笔记默认显示</div>
             <Switch
               checked={showDailyNotes}
               aria-label="每日笔记默认显示"
@@ -1167,14 +1167,14 @@ export function SettingsPanel({ section, profile, spaceName }: PanelProps) {
           <RowCard className="px-4 py-3" data-testid="advanced-reset-cache">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
-                <div className="text-[13px] font-medium">{RESET_CACHE_TITLE}</div>
-                <p className="mt-0.5 text-[12px] text-muted-foreground">{RESET_CACHE_DESC}</p>
+                <div className="text-ui font-medium">{RESET_CACHE_TITLE}</div>
+                <p className="mt-0.5 text-meta text-muted-foreground">{RESET_CACHE_DESC}</p>
               </div>
               <button
                 type="button"
                 disabled={resettingCache}
                 onClick={() => void resetCache()}
-                className="shrink-0 rounded-md border border-border px-2.5 py-1 text-[12px] text-destructive transition-colors hover:bg-muted disabled:opacity-40"
+                className="shrink-0 rounded-md border border-border px-2.5 py-1 text-meta text-destructive transition-colors hover:bg-muted disabled:opacity-40"
               >
                 {resettingCache ? RESET_CACHE_BUSY : RESET_CACHE_ACTION}
               </button>
@@ -1183,7 +1183,7 @@ export function SettingsPanel({ section, profile, spaceName }: PanelProps) {
               <p
                 role="status"
                 className={cn(
-                  'mt-2 text-[12px]',
+                  'mt-2 text-meta',
                   cacheNotice === RESET_CACHE_DONE ? 'text-foreground/55' : 'text-destructive',
                 )}
               >
@@ -1239,7 +1239,7 @@ export function SettingsPanel({ section, profile, spaceName }: PanelProps) {
               <div className="flex items-start justify-between pb-4">
                 <div>
                   <div className="text-xs text-foreground/55">名称</div>
-                  <div className="mt-1 text-[15px]">{displayName || '未设置'}</div>
+                  <div className="mt-1 text-body">{displayName || '未设置'}</div>
                   {savingProfile && (
                     <div role="status" aria-live="polite" className="mt-1 text-xs text-foreground/55">
                       {NAME_UPDATING}
@@ -1262,7 +1262,7 @@ export function SettingsPanel({ section, profile, spaceName }: PanelProps) {
               <div className="flex items-start justify-between pt-4">
                 <div>
                   <div className="text-xs text-foreground/55">电子邮件</div>
-                  <div className="mt-1 text-[15px]">{profile?.email || '—'}</div>
+                  <div className="mt-1 text-body">{profile?.email || '—'}</div>
                   <div className="mt-1 text-xs text-foreground/55">你用于此帐户的电子邮件地址。</div>
                   {/* G320：官方那句带 `<strong>` 标签（`blockdetails.you.are.logged.in.as.strong`），
                       走 RichText 渲染而不是把标签原样打印出来。 */}
@@ -1285,7 +1285,7 @@ export function SettingsPanel({ section, profile, spaceName }: PanelProps) {
             <button
               type="button"
               onClick={() => logout()}
-              className="text-[13px] font-medium text-(--craft-accent)"
+              className="text-ui font-medium text-(--craft-accent)"
             >
               退出登录
             </button>
@@ -1300,8 +1300,8 @@ export function SettingsPanel({ section, profile, spaceName }: PanelProps) {
           <div className="pt-2">
             <GroupTitle>危险区</GroupTitle>
             <RowCard className="mt-3 px-4 py-3">
-              <div className="text-[15px] font-semibold text-destructive">删除帐户</div>
-              <div className="mt-1 text-[13px] text-foreground/55">
+              <div className="text-body font-semibold text-destructive">删除帐户</div>
+              <div className="mt-1 text-ui text-foreground/55">
                 {DELETE_ACCOUNT_MESSAGE}
               </div>
             </RowCard>
@@ -1314,7 +1314,7 @@ export function SettingsPanel({ section, profile, spaceName }: PanelProps) {
         <RowCard className="flex items-center justify-between px-4 py-3">
           <div>
             <div className="text-xs text-foreground/55">当前方案</div>
-            <div className="mt-1 text-[15px]">Free</div>
+            <div className="mt-1 text-body">Free</div>
           </div>
           <EditIcon />
         </RowCard>
@@ -1338,7 +1338,7 @@ export function SettingsPanel({ section, profile, spaceName }: PanelProps) {
                   }
                 });
               }}
-              className="flex items-center gap-2 text-[13px] font-medium text-(--craft-accent)"
+              className="flex items-center gap-2 text-ui font-medium text-(--craft-accent)"
             >
               <SquarePlus className="size-4" />
               创建新团队
@@ -1348,13 +1348,13 @@ export function SettingsPanel({ section, profile, spaceName }: PanelProps) {
       }
       return (
         <div className="space-y-3">
-          <div className="text-[15px] font-semibold">{team.name}</div>
+          <div className="text-body font-semibold">{team.name}</div>
           {team.members.map((member) => (
             <RowCard key={member.userId} className="px-4 py-3">
               <div className="flex items-center justify-between gap-2">
                 <div className="min-w-0">
-                  <div className="truncate text-[13px] font-medium">{member.name}</div>
-                  <p className="mt-0.5 text-[12px] text-foreground/55">{member.subtitle}</p>
+                  <div className="truncate text-ui font-medium">{member.name}</div>
+                  <p className="mt-0.5 text-meta text-foreground/55">{member.subtitle}</p>
                 </div>
                 {/* G421：两档（admin/member），逐成员切换。管理员可多人 ⇒ 不限制唯一。 */}
                 <div className="flex shrink-0 gap-1">
@@ -1369,7 +1369,7 @@ export function SettingsPanel({ section, profile, spaceName }: PanelProps) {
                         });
                       }}
                       className={cn(
-                        'rounded-md px-2 py-1 text-[12px]',
+                        'rounded-md px-2 py-1 text-meta',
                         member.role === role
                           ? 'bg-(--craft-accent) text-white'
                           : 'text-muted-foreground hover:bg-foreground/4',
@@ -1397,7 +1397,7 @@ export function SettingsPanel({ section, profile, spaceName }: PanelProps) {
       return (
         <div className="space-y-6">
           {switchError && (
-            <p role="status" className="text-[12px] text-destructive">
+            <p role="status" className="text-meta text-destructive">
               {switchError}
             </p>
           )}
@@ -1405,7 +1405,7 @@ export function SettingsPanel({ section, profile, spaceName }: PanelProps) {
             <GroupTitle>评论和提及</GroupTitle>
             <GroupDesc>{NOTIFICATION_EVENTS.commentsAndMentions.label}</GroupDesc>
             <RowCard className="mt-3 flex items-center justify-between px-4 py-3">
-              <div className="text-[13px] font-medium">电子邮件通知</div>
+              <div className="text-ui font-medium">电子邮件通知</div>
               <NotifySwitch
                 value={prefs?.notifyComments}
                 busy={savingSwitch}
@@ -1417,7 +1417,7 @@ export function SettingsPanel({ section, profile, spaceName }: PanelProps) {
             <GroupTitle>提醒</GroupTitle>
             <GroupDesc>{NOTIFICATION_EVENTS.reminders.label}</GroupDesc>
             <RowCard className="mt-3 flex items-center justify-between px-4 py-3">
-              <div className="text-[13px] font-medium">电子邮件通知</div>
+              <div className="text-ui font-medium">电子邮件通知</div>
               <NotifySwitch
                 value={prefs?.notifyReminders}
                 busy={savingSwitch}
@@ -1429,7 +1429,7 @@ export function SettingsPanel({ section, profile, spaceName }: PanelProps) {
             <GroupTitle>每日电子邮件</GroupTitle>
             <GroupDesc>{NOTIFICATION_EVENTS.dailyTasks.label}</GroupDesc>
             <RowCard className="mt-3 flex items-center justify-between px-4 py-3">
-              <div className="text-[13px] font-medium">电子邮件通知</div>
+              <div className="text-ui font-medium">电子邮件通知</div>
               <NotifySwitch
                 value={prefs?.notifyDaily}
                 busy={savingSwitch}
@@ -1448,8 +1448,8 @@ export function SettingsPanel({ section, profile, spaceName }: PanelProps) {
               <GroupDesc>{EMAIL_PER_SPACE_DESC}</GroupDesc>
               <RowCard className="mt-3 flex items-center justify-between px-4 py-3">
                 <div className="min-w-0">
-                  <div className="truncate text-[13px] font-medium">{spaceEmail.spaceName}</div>
-                  <p className="mt-0.5 text-[12px] text-foreground/55">
+                  <div className="truncate text-ui font-medium">{spaceEmail.spaceName}</div>
+                  <p className="mt-0.5 text-meta text-foreground/55">
                     {spaceEmail.emailComments === null ? '跟随全局设置' : '仅此空间'}
                   </p>
                 </div>
@@ -1458,7 +1458,7 @@ export function SettingsPanel({ section, profile, spaceName }: PanelProps) {
                     <button
                       type="button"
                       onClick={() => void setSpaceEmailPref(null)}
-                      className="text-[12px] text-foreground/55 hover:underline"
+                      className="text-meta text-foreground/55 hover:underline"
                     >
                       恢复全局
                     </button>
@@ -1471,7 +1471,7 @@ export function SettingsPanel({ section, profile, spaceName }: PanelProps) {
                 </div>
               </RowCard>
               {spaceEmailError && (
-                <p role="status" className="mt-2 text-[12px] text-destructive">
+                <p role="status" className="mt-2 text-meta text-destructive">
                   {spaceEmailError}
                 </p>
               )}
@@ -1491,15 +1491,15 @@ export function SettingsPanel({ section, profile, spaceName }: PanelProps) {
               C
             </div>
             <div>
-              <div className="text-[15px] font-semibold">Craft</div>
+              <div className="text-body font-semibold">Craft</div>
               <div className="mt-1 flex items-center gap-2">
-                <span className="text-[13px] text-foreground/55">{APP_VERSION}</span>
+                <span className="text-ui text-foreground/55">{APP_VERSION}</span>
               </div>
             </div>
           </div>
           <div className="border-t border-foreground/4 pt-6">
             <GroupTitle>法律信息</GroupTitle>
-            <div className="mt-3 space-y-2 text-[13px] font-medium text-(--craft-accent)">
+            <div className="mt-3 space-y-2 text-ui font-medium text-(--craft-accent)">
               <div>条款和条件</div>
               <div>隐私政策</div>
               <div>许可证和开源说明</div>
@@ -1513,7 +1513,7 @@ export function SettingsPanel({ section, profile, spaceName }: PanelProps) {
             <button
               type="button"
               onClick={() => window.open('https://x.com/CraftDocs', '_blank', 'noopener,noreferrer')}
-              className="mt-3 rounded-lg border border-foreground/8 px-4 py-2 text-[13px] font-medium"
+              className="mt-3 rounded-lg border border-foreground/8 px-4 py-2 text-ui font-medium"
             >
               在 X 上关注 @CraftDocs
             </button>
@@ -1526,7 +1526,7 @@ export function SettingsPanel({ section, profile, spaceName }: PanelProps) {
             <button
               type="button"
               onClick={() => useFeedbackStore.getState().openFeedback()}
-              className="mt-3 rounded-lg border border-foreground/8 px-4 py-2 text-[13px] font-medium"
+              className="mt-3 rounded-lg border border-foreground/8 px-4 py-2 text-ui font-medium"
             >
               意见反馈
             </button>

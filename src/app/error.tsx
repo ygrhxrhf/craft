@@ -56,7 +56,7 @@ export default function ErrorBoundary({
             type="button"
             aria-pressed={value === option}
             onClick={() => onChange(option)}
-            className={`h-6 rounded-md border px-2 text-[11px] transition-colors ${
+            className={`h-6 rounded-md border px-2 text-[var(--ui-xs-500-size)] transition-colors ${
               value === option ? 'border-foreground/40 bg-foreground/10' : 'border-input hover:bg-muted'
             }`}
           >
@@ -134,7 +134,7 @@ export default function ErrorBoundary({
           />
 
           <div className="mt-3 flex items-center justify-between gap-3">
-            <span className="text-[11px] text-muted-foreground">{REPORT_LOCAL_NOTE}</span>
+            <span className="text-[var(--ui-xs-500-size)] text-muted-foreground">{REPORT_LOCAL_NOTE}</span>
             <button
               type="submit"
               disabled={!isReportSubmittable(draft)}
@@ -144,7 +144,7 @@ export default function ErrorBoundary({
             </button>
           </div>
           {submitted && (
-            <p data-testid="error-report-saved" className="mt-2 text-[11px] text-foreground/70">
+            <p data-testid="error-report-saved" className="mt-2 text-[var(--ui-xs-500-size)] text-foreground/70">
               {REPORT_SUBMITTED}
             </p>
           )}

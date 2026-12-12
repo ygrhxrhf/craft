@@ -13,7 +13,7 @@ import { describe, expect, it } from 'vitest';
 const cssPath = fileURLToPath(new URL('../../app/globals.css', import.meta.url));
 const css = readFileSync(cssPath, 'utf8');
 const layout = readFileSync(
-  fileURLToPath(new URL('../../app/(app)/layout.tsx', import.meta.url)),
+  fileURLToPath(new URL('../../components/app/AppChrome.tsx', import.meta.url)),
   'utf8',
 );
 
@@ -25,6 +25,16 @@ describe('the named layout container', () => {
 
   it('hangs the class on the main element', () => {
     expect(layout).toContain('app-main-wrapper');
+  });
+
+  it('routes the app shell through AppChrome so editor pages can replace the workspace sidebar', () => {
+    const appLayout = readFileSync(
+      fileURLToPath(new URL('../../app/(app)/layout.tsx', import.meta.url)),
+      'utf8',
+    );
+    expect(appLayout).toContain('<AppChrome>{children}</AppChrome>');
+    expect(appLayout).not.toContain('<Sidebar />');
+    expect(layout).toContain('if (isEditorRoute(pathname))');
   });
 
   it('declares the two content-width thresholds verbatim', () => {

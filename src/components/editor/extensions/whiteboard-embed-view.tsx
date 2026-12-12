@@ -174,7 +174,7 @@ export function WhiteboardEmbedView({ node, editor, getPos }: NodeViewProps) {
     <div className="flex items-center gap-2 border-b border-border bg-muted/40 px-3 py-2">
       <span className="text-sm leading-none">{icon}</span>
       <span className="min-w-0 flex-1 truncate text-sm font-medium">{title}</span>
-      <span className="shrink-0 text-[11px] text-muted-foreground">只读预览</span>
+      <span className="shrink-0 text-[var(--ui-xs-500-size)] text-muted-foreground">只读预览</span>
       <button
         type="button"
         aria-label="打开白板"

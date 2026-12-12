@@ -82,10 +82,10 @@ export function FeedbackDialog() {
         {view === 'thanks' ? (
           <div className="flex flex-col items-center py-6 text-center">
             <div className="text-[17px] font-semibold">{FEEDBACK_KEYS['feedback.thanks.title']}</div>
-            <div className="mt-2 text-[13px] text-foreground/70">
+            <div className="mt-2 text-ui text-foreground/70">
               {FEEDBACK_KEYS['feedback.thanks.subtitle']}
             </div>
-            <div className="mt-1 text-[13px] text-foreground/70">
+            <div className="mt-1 text-ui text-foreground/70">
               {FEEDBACK_KEYS['feedback.thanks.support']}
             </div>
             <Button
@@ -102,7 +102,7 @@ export function FeedbackDialog() {
              本地只有存在该宿主时才走到这一屏；无宿主时「以后再说」直接落下。 */
           <div className="flex flex-col items-center py-6 text-center">
             <div className="text-[17px] font-semibold">{FEEDBACK_KEYS['feedback.rate.craft']}</div>
-            <div className="mt-2 text-[13px] text-foreground/70">
+            <div className="mt-2 text-ui text-foreground/70">
               {FEEDBACK_KEYS['feedback.rate.in.store']}
             </div>
             <div className="mt-6 flex items-center gap-2">
@@ -126,7 +126,7 @@ export function FeedbackDialog() {
             <div className="pr-6 text-[17px] font-semibold">
               {FEEDBACK_KEYS['feedback.feel.about.craft']}
             </div>
-            <div className="mt-1 text-[13px] text-foreground/60">
+            <div className="mt-1 text-ui text-foreground/60">
               {FEEDBACK_KEYS['feedback.form.subtitle']}
             </div>
 

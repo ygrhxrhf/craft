@@ -12,7 +12,7 @@ export function RepeatAnchorNote({ raw }: { raw: string | null }) {
     <p
       data-testid="repeat-anchor-note"
       data-i18n-key={note.key}
-      className="rounded-md bg-[var(--accent-200)] px-2 py-1 text-[11px] leading-snug text-[var(--accent-500)]"
+      className="rounded-md bg-[var(--accent-200)] px-2 py-1 text-[var(--ui-xs-500-size)] leading-snug text-[var(--accent-500)]"
     >
       {note.text}
     </p>

@@ -68,7 +68,7 @@ export function VersionIntroCarousel() {
           <X className="size-4" />
         </button>
         <h2 className="text-xl font-semibold">{page.title}</h2>
-        <p className="mt-3 min-h-20 text-[14px] leading-relaxed text-foreground/75">{page.content}</p>
+        <p className="mt-3 min-h-20 text-sec leading-relaxed text-foreground/75">{page.content}</p>
         <div className="mt-6 flex items-center justify-between">
           <div className="flex gap-1.5" aria-hidden="true">
             {pages.map((_, dot) => (
@@ -83,7 +83,7 @@ export function VersionIntroCarousel() {
               <button
                 type="button"
                 onClick={() => setIndex((value) => Math.max(0, value - 1))}
-                className="rounded-md px-3 py-1.5 text-[13px] text-muted-foreground transition-colors hover:bg-foreground/6 hover:text-foreground"
+                className="rounded-md px-3 py-1.5 text-ui text-muted-foreground transition-colors hover:bg-foreground/6 hover:text-foreground"
               >
                 上一步
               </button>
@@ -91,7 +91,7 @@ export function VersionIntroCarousel() {
             <button
               type="button"
               onClick={() => (last ? dismiss() : setIndex((value) => value + 1))}
-              className="rounded-md bg-(--craft-accent) px-3 py-1.5 text-[13px] text-white transition-colors hover:bg-(--craft-accent-hover)"
+              className="rounded-md bg-(--craft-accent) px-3 py-1.5 text-ui text-white transition-colors hover:bg-(--craft-accent-hover)"
             >
               {last ? '开始使用' : '继续'}
             </button>

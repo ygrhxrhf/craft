@@ -24,7 +24,7 @@ export function SidebarSection({ title, children, defaultOpen = true, action }: 
           // G385：折叠控件要在无障碍层声明开/合，否则读屏只听到一个没有状态的按钮。
           aria-expanded={isOpen}
           aria-label={`${isOpen ? '收起' : '展开'}${title}`}
-          className="relative flex items-center pl-[9px] text-[12px] font-semibold leading-3 tracking-[0.05px] text-foreground transition-colors duration-150 hover:text-foreground"
+          className="relative flex items-center pl-[9px] text-meta font-semibold leading-3 tracking-[0.05px] text-foreground transition-colors duration-150 hover:text-foreground"
         >
           <ChevronRight
             className={cn(

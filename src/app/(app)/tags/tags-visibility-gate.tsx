@@ -28,7 +28,7 @@ export function TagsVisibilityGate({ children }: { children: ReactNode }) {
   return (
     <div
       data-testid="tags-disabled"
-      className="flex min-h-[72px] flex-col items-start justify-center gap-2 rounded-[10px] bg-foreground/[0.03] px-4 py-3"
+      className="flex min-h-[72px] flex-col items-start justify-center gap-2 rounded-lg bg-foreground/[0.03] px-4 py-3"
     >
       <p className="text-ui leading-[15.6px] text-foreground/55">{TAGS_DISABLED_LINE}</p>
       <button

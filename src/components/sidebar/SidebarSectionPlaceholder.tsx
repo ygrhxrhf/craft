@@ -17,10 +17,10 @@ export function SidebarSectionPlaceholder({
   onRetry: () => void;
 }) {
   if (!failed) {
-    return <div className="px-3 py-2 text-[13px] text-muted-foreground">{LOADING}</div>;
+    return <div className="px-3 py-2 text-ui text-muted-foreground">{LOADING}</div>;
   }
   return (
-    <div className="flex items-center gap-2 px-3 py-2 text-[13px] text-muted-foreground">
+    <div className="flex items-center gap-2 px-3 py-2 text-ui text-muted-foreground">
       <span>加载失败</span>
       <button
         type="button"

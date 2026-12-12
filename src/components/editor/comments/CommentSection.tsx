@@ -330,7 +330,7 @@ export function CommentSection({ documentId, editor, canComment = true }: Commen
         <div className="mb-2 rounded-md border border-foreground/10 p-2">
           {/* G1609：离线提交被拦的那句挂在正文侧（内联），不是 toast、不是弹窗。 */}
           {offlineNotice && (
-            <p role="status" data-testid="comment-offline-notice" className="mb-1 text-[12px] text-destructive">
+            <p role="status" data-testid="comment-offline-notice" className="mb-1 text-meta text-destructive">
               {offlineNotice}
             </p>
           )}
@@ -385,19 +385,19 @@ export function CommentSection({ documentId, editor, canComment = true }: Commen
           <div className="mt-1.5 space-y-0.5" data-testid="comment-hints">
             <RichText
               value={commentHintEmoji(':')}
-              className="block text-[11px] leading-4 text-foreground/45"
+              className="block text-[var(--ui-xs-500-size)] leading-4 text-foreground/45"
             />
             <RichText
               value={COMMENT_HINT_MENTION.template}
-              className="block text-[11px] leading-4 text-foreground/45"
+              className="block text-[var(--ui-xs-500-size)] leading-4 text-foreground/45"
             />
             <RichText
               value={COMMENT_HINT_NEW_LINE.template}
-              className="block text-[11px] leading-4 text-foreground/45"
+              className="block text-[var(--ui-xs-500-size)] leading-4 text-foreground/45"
             />
             <RichText
               value={COMMENT_HINT_SEND.template}
-              className="block text-[11px] leading-4 text-foreground/45"
+              className="block text-[var(--ui-xs-500-size)] leading-4 text-foreground/45"
             />
           </div>
           <div className="flex justify-end gap-1">
@@ -560,7 +560,7 @@ export function CommentSection({ documentId, editor, canComment = true }: Commen
                 >
                   <div className="min-w-0">
                     <span className="line-clamp-1 text-meta">{thread.comments[0]?.body}</span>
-                    {by && <p className="text-[11px] text-foreground/40">{by}</p>}
+                    {by && <p className="text-[var(--ui-xs-500-size)] text-foreground/40">{by}</p>}
                   </div>
                   <button
                     type="button"

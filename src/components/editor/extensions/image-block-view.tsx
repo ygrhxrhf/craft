@@ -90,7 +90,7 @@ export function ImageBlockView({ node, updateAttributes }: NodeViewProps) {
   return (
     <NodeViewWrapper
       as="div"
-      className={cn('my-4', imageSize === 'large' ? 'w-full' : 'mx-auto max-w-[720px]')}
+      className={cn('my-4', imageSize === 'large' ? 'w-full' : 'mx-auto max-w-[var(--editor-measure)]')}
       data-image-size={imageSize}
       data-image-fit={imageFit}
     >

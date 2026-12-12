@@ -67,7 +67,7 @@ export function SidebarHeader() {
       >
         <span
           aria-hidden
-          className="flex size-5 shrink-0 items-center justify-center rounded-[5px] text-[11px] font-semibold text-white"
+          className="flex size-5 shrink-0 items-center justify-center rounded-[5px] text-[var(--ui-xs-500-size)] font-semibold text-white"
           style={{ backgroundImage: `linear-gradient(to bottom right, ${preset.from}, ${preset.to})` }}
         >
           {spaceInitial(space?.name)}

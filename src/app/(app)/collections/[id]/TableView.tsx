@@ -560,7 +560,7 @@ export function TableView({ collection, view }: TableViewProps) {
                   setFilters(next);
                   void persistConfig({ filters: next, sorts, groupBy });
                 }}
-                className="flex items-center gap-1 rounded-full border border-border bg-foreground/4 px-2 py-0.5 text-[11px] text-foreground/70 hover:bg-foreground/8"
+                className="flex items-center gap-1 rounded-full border border-border bg-foreground/4 px-2 py-0.5 text-[var(--ui-xs-500-size)] text-foreground/70 hover:bg-foreground/8"
               >
                 {filterChipText(
                   property?.name ?? '',
@@ -584,7 +584,7 @@ export function TableView({ collection, view }: TableViewProps) {
                   setSorts(next);
                   void persistConfig({ filters, sorts: next, groupBy });
                 }}
-                className="flex items-center gap-1 rounded-full border border-border bg-foreground/4 px-2 py-0.5 text-[11px] text-foreground/70 hover:bg-foreground/8"
+                className="flex items-center gap-1 rounded-full border border-border bg-foreground/4 px-2 py-0.5 text-[var(--ui-xs-500-size)] text-foreground/70 hover:bg-foreground/8"
               >
                 {sortChipText(property?.name ?? '', sort.direction)}
                 <X className="size-3" />
@@ -599,7 +599,7 @@ export function TableView({ collection, view }: TableViewProps) {
                 setGroupBy(null);
                 void persistConfig({ filters, sorts, groupBy: null });
               }}
-              className="flex items-center gap-1 rounded-full border border-border bg-foreground/4 px-2 py-0.5 text-[11px] text-foreground/70 hover:bg-foreground/8"
+              className="flex items-center gap-1 rounded-full border border-border bg-foreground/4 px-2 py-0.5 text-[var(--ui-xs-500-size)] text-foreground/70 hover:bg-foreground/8"
             >
               {groupChipText(collection.properties.find((p: any) => p.id === groupBy)?.name ?? '')}
               <X className="size-3" />

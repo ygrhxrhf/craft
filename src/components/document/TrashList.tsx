@@ -243,7 +243,7 @@ export function TrashList({ documents, now }: TrashListProps) {
 
   if (rows.length === 0) {
     return (
-      <div className="flex min-h-[180px] flex-col items-center justify-center rounded-[15px] bg-foreground/[0.03] px-6 text-center">
+      <div className="flex min-h-[180px] flex-col items-center justify-center rounded-xl bg-foreground/[0.03] px-6 text-center">
         <Trash2 className="mx-auto mb-2 size-8 text-foreground/40" />
         <p className="text-ui leading-[15.6px] text-foreground/55">{TRASH_EMPTY}</p>
       </div>
@@ -338,7 +338,7 @@ export function TrashList({ documents, now }: TrashListProps) {
       )}
 
       {viewMode === 'list' ? (
-        <ul data-testid="trash-list" className="divide-y divide-border/60 rounded-[10px] border border-border/60">
+        <ul data-testid="trash-list" className="divide-y divide-border/60 rounded-lg border border-border/60">
           {rows.map(doc => (
             <li key={doc.id} className="flex h-[65px] items-center gap-3 px-3">
               {selecting ? (
@@ -355,7 +355,7 @@ export function TrashList({ documents, now }: TrashListProps) {
               ) : (
                 <File className="size-4 shrink-0 text-muted-foreground" />
               )}
-              <span className="min-w-0 flex-1 truncate text-[14px]">
+              <span className="min-w-0 flex-1 truncate text-sec">
                 {doc.title || untitledFor('list')}
               </span>
               <span className="shrink-0 text-xs text-foreground/55">

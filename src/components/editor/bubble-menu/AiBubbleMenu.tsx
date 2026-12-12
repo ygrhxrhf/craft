@@ -348,12 +348,12 @@ export function AiBubbleMenu({ editor, documentId }: AiBubbleMenuProps) {
         useAiBubbleStore.getState().isOpen && state.selection.from === from && from !== to
       }
     >
-      <div className="w-64 rounded-md bg-[rgb(250,250,250)] p-1.5 shadow-md animate-in fade-in-0 zoom-in-95 duration-150 dark:bg-[#242424]">
+      <div className="w-64 rounded-md bg-editor-bg p-1.5 shadow-md animate-in fade-in-0 zoom-in-95 duration-150">
         <div className="mb-1 flex items-center justify-between px-1">
           <span className="flex items-center gap-1.5 text-meta font-medium text-foreground/40">
             <Sparkles className="size-3.5" />
             AI 助手
-            <span className="rounded bg-foreground/5 px-1.5 py-0.5 text-[10px]">
+            <span className="rounded bg-foreground/5 px-1.5 py-0.5 text-caption">
               当前选择 {editor.state.selection.to - editor.state.selection.from} 字
             </span>
           </span>
@@ -472,7 +472,7 @@ export function AiBubbleMenu({ editor, documentId }: AiBubbleMenuProps) {
               <div className="mt-1 flex max-h-64 flex-col gap-1 overflow-y-auto">
                 {(Object.keys(PROMPT_GROUP_LABELS) as PromptGroupId[]).map((group) => (
                   <div key={group} className="flex flex-col gap-0.5">
-                    <div className="px-2 pt-1 text-[10px] font-medium tracking-wide text-foreground/35">
+                    <div className="px-2 pt-1 text-caption font-medium tracking-wide text-foreground/35">
                       {PROMPT_GROUP_LABELS[group]}
                     </div>
                     {promptsInGroup(group).map((item) => (
@@ -496,7 +496,7 @@ export function AiBubbleMenu({ editor, documentId }: AiBubbleMenuProps) {
                 ))}
                 {customPrompts.length > 0 && (
                   <div className="flex flex-col gap-0.5">
-                    <div className="px-2 pt-1 text-[10px] font-medium tracking-wide text-foreground/35">
+                    <div className="px-2 pt-1 text-caption font-medium tracking-wide text-foreground/35">
                       {SAVED_PROMPTS_TITLE}
                     </div>
                     {customPrompts.map((item) => (

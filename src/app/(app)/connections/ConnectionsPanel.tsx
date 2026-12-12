@@ -114,8 +114,8 @@ export function ConnectionsPanel({
         return (
           <section key={sectionKind} className="flex flex-col gap-4">
             <div>
-              <h2 className="text-[15px] font-semibold">{COPY[sectionKind].title}</h2>
-              <p className="mt-0.5 text-[13px] text-muted-foreground">{COPY[sectionKind].description}</p>
+              <h2 className="text-body font-semibold">{COPY[sectionKind].title}</h2>
+              <p className="mt-0.5 text-ui text-muted-foreground">{COPY[sectionKind].description}</p>
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
               {sectionKind === 'mcp' && mcp && (
@@ -127,7 +127,7 @@ export function ConnectionsPanel({
                       <p className="mt-0.5 truncate text-xs text-muted-foreground">所有文档</p>
                     </div>
                   </div>
-                  <p className="mt-3 break-all rounded-md bg-background/70 px-2 py-1.5 font-mono text-[11px] leading-4 text-foreground/70">
+                  <p className="mt-3 break-all rounded-md bg-background/70 px-2 py-1.5 font-mono text-[var(--ui-xs-500-size)] leading-4 text-foreground/70">
                     {typeof window !== 'undefined' ? new URL(mcp.url, window.location.origin).toString() : mcp.url}
                   </p>
                   <button
@@ -137,7 +137,7 @@ export function ConnectionsPanel({
                       void navigator.clipboard?.writeText(`${url}
 Authorization: Bearer ${mcp.token}`);
                     }}
-                    className="mt-2 rounded px-2 py-1 text-[12px] font-medium text-(--craft-accent) hover:bg-foreground/[0.05]"
+                    className="mt-2 rounded px-2 py-1 text-meta font-medium text-(--craft-accent) hover:bg-foreground/[0.05]"
                   >
                     复制地址与令牌
                   </button>
@@ -152,7 +152,7 @@ Authorization: Bearer ${mcp.token}`);
                       <p className="mt-0.5 truncate text-xs text-muted-foreground">xsxz → 文档（写入令牌）</p>
                     </div>
                   </div>
-                  <p className="mt-3 break-all rounded-md bg-background/70 px-2 py-1.5 font-mono text-[11px] leading-4 text-foreground/70">
+                  <p className="mt-3 break-all rounded-md bg-background/70 px-2 py-1.5 font-mono text-[var(--ui-xs-500-size)] leading-4 text-foreground/70">
                     {typeof window !== 'undefined' ? new URL(notes.url, window.location.origin).toString() : notes.url}
                   </p>
                   <button
@@ -162,7 +162,7 @@ Authorization: Bearer ${mcp.token}`);
                       void navigator.clipboard?.writeText(`${url}
 Authorization: Bearer ${notes.token}`);
                     }}
-                    className="mt-2 rounded px-2 py-1 text-[12px] font-medium text-(--craft-accent) hover:bg-foreground/[0.05]"
+                    className="mt-2 rounded px-2 py-1 text-meta font-medium text-(--craft-accent) hover:bg-foreground/[0.05]"
                   >
                     复制地址与写入令牌
                   </button>

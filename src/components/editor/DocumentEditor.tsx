@@ -38,12 +38,19 @@ import { parseSeparatorExpression } from '@/lib/editor/separator-expression';
 import { DOODLE_SEPARATOR_CSS, washiTapeSrc } from '@/lib/editor/themes/washi-catalog';
 import { washiPatternBackground } from '@/lib/editor/washi-patterns';
 import type { PageStyle } from './themes/page-style';
+import { OnUpdateData } from '@/components/editor/types';
 import { getDraft } from '@/lib/offline/draft-store';
 import { ALL_CHANGES_SAVED, offlineSaveLabel } from '@/lib/offline/save-status';
 import { planTrailingClick } from '@/lib/editor/trailing-click';
 import { TaskDateQuickMenu } from '@/components/editor/TaskDateQuickMenu';
 import { FloatingThreadWindow } from '@/components/editor/comments/FloatingThreadWindow';
-import { LeftToolRail } from '@/components/editor/LeftToolRail';
+import { DocumentPanel } from '@/components/editor/DocumentPanel';
+import {
+  readSidebarViewNow,
+  serverSidebarView,
+  subscribeSidebarView,
+  writeSidebarView,
+} from '@/lib/browse/sidebar-view';
 
 const TAB_ORDER = ['insert', 'format', 'style', 'info'] as const;
 // G956: whether the right rail is open and which tab it sits on is a persistent
@@ -107,8 +114,11 @@ export function DocumentEditor({ document: doc, role = 'owner', userInitial = '�
   const isMobile = useIsMobile();
   const isCompact = useIsCompact();
   const toggleMobileNav = useSidebarStore((store) => store.toggleMobileNav);
-  const sidebarOpen = useSidebarStore((store) => store.isOpen);
   const bumpTree = useSidebarStore((store) => store.bumpTree);
+  const leftView = useSyncExternalStore(subscribeSidebarView, readSidebarViewNow, serverSidebarView);
+  const toggleLeftView = () => {
+    writeSidebarView(window.localStorage, leftView === 'document' ? 'browse' : 'document');
+  };
   const [title, setTitle] = useState(doc.title);
   const [icon, setIcon] = useState(doc.icon);
   const [coverImage, setCoverImage] = useState(doc.coverImage);
@@ -248,22 +258,7 @@ export function DocumentEditor({ document: doc, role = 'owner', userInitial = '�
     setActiveTab((prev) => (prev === null ? lastTabRef.current : null));
   };
 
-  const handleUpdate = async (data: {
-    title?: string;
-    icon?: string | null;
-    coverImage?: string | null;
-    coverType?: string | null;
-    coverImages?: string[];
-    coverShuffle?: boolean;
-    coverFrame?: ImageFrame;
-    coverCropMask?: string | null;
-    coverWidth?: number | null;
-    coverAspect?: number | null;
-    coverRawWidth?: number | null;
-    coverRawAspect?: number | null;
-    width?: string | null;
-    pageStylePatch?: Partial<PageStyle>;
-  }) => {
+  const handleUpdate = async (data: OnUpdateData) => {
     if (!canEdit) return;
     if (data.title !== undefined) setTitle(data.title);
     if (data.icon !== undefined) setIcon(data.icon);
@@ -326,6 +321,13 @@ export function DocumentEditor({ document: doc, role = 'owner', userInitial = '�
 
   return (
     <div className="flex h-full flex-1 overflow-hidden">
+      <DocumentPanel
+        editor={editor}
+        title={title}
+        icon={icon}
+        updatedAt={doc.updatedAt}
+        narrow={isCompact}
+      />
       {/* G1418：官方查找是**编辑器区最左缘的 288px 整高栏**（`frsidebar`，x=0），不是顶栏下的横条，
           所以挂在外层横向容器里、排在正文列之前；关着时组件返回 null，不占位。 */}
       <FindReplacePanel editor={editor} documentId={doc.id} />
@@ -351,14 +353,12 @@ export function DocumentEditor({ document: doc, role = 'owner', userInitial = '�
                 <Menu className="size-4" />
               </button>
             )}
-            {/* G1660：官方编辑态左上角是「收起侧栏」按钮；本地侧栏默认开着（文档树是主入口），
-                这里给同一枚控制，收起后可从页头或本按钮再展开。 */}
             {!isMobile && (
               <button
                 type="button"
-                onClick={() => useSidebarStore.getState().toggle()}
-                aria-label={sidebarOpen ? '收起侧栏' : '展开侧栏'}
-                title={sidebarOpen ? '收起侧栏' : '展开侧栏'}
+                onClick={toggleLeftView}
+                aria-label={leftView === 'document' ? '切换到文件夹' : '切换到文档'}
+                title={leftView === 'document' ? '切换到文件夹' : '切换到文档'}
                 data-testid="editor-sidebar-toggle"
                 className="-ml-1 shrink-0 rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
               >
@@ -369,7 +369,7 @@ export function DocumentEditor({ document: doc, role = 'owner', userInitial = '�
               role="status"
               aria-live="polite"
               className={cn(
-                'shrink-0 text-[11px] transition-colors',
+                'shrink-0 text-[var(--ui-xs-500-size)] transition-colors',
                 saveState === 'error' ? 'text-destructive' : 'text-muted-foreground/60'
               )}
             >
@@ -496,7 +496,7 @@ export function DocumentEditor({ document: doc, role = 'owner', userInitial = '�
             <div aria-hidden className="pointer-events-none absolute inset-0" style={{ background: backdropCss }} />
           )}
           <div
-            className="relative mx-auto w-full flex-1 rounded-[26px] px-[var(--editor-pad-x)] pb-32 shadow-doc"
+            className="relative mx-auto w-full flex-1 rounded-3xl px-[var(--editor-pad-x)] pb-32 shadow-doc"
             style={{
               ['--editor-measure' as string]: measure,
               maxWidth: 'var(--editor-max-w, var(--editor-measure))',
@@ -535,8 +535,6 @@ export function DocumentEditor({ document: doc, role = 'owner', userInitial = '�
               editor.chain().focus('end').run();
             }}
           >
-            {/* G100：左侧常驻工具（附件 / 查找和替换 / 目录 / 任务）。 */}
-            <LeftToolRail editor={editor} />
             {separatorStyle === 'washi' &&
               separatorExpr?.kind === 'washi-image' && (
                 <img

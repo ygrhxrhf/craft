@@ -786,14 +786,14 @@ export function TasksView({
             <button
               type="button"
               onClick={() => document.querySelector('[data-testid="pinned-docs"]')?.scrollIntoView({ block: 'start', behavior: 'smooth' })}
-              className="shrink-0 rounded px-2 py-1 text-[13px] text-foreground/60 transition-colors hover:bg-foreground/5 hover:text-foreground"
+              className="shrink-0 rounded px-2 py-1 text-ui text-foreground/60 transition-colors hover:bg-foreground/5 hover:text-foreground"
             >
               跳至固定文档
             </button>
             <button
               type="button"
               onClick={() => document.querySelector('[data-testid="tasks-docs-with-tasks"]')?.scrollIntoView({ block: 'start', behavior: 'smooth' })}
-              className="shrink-0 rounded px-2 py-1 text-[13px] text-foreground/60 transition-colors hover:bg-foreground/5 hover:text-foreground"
+              className="shrink-0 rounded px-2 py-1 text-ui text-foreground/60 transition-colors hover:bg-foreground/5 hover:text-foreground"
             >
               跳至包含任务的文档
             </button>
@@ -848,13 +848,13 @@ export function TasksView({
         }}
       >
         {/* G34：craft 任务屏分区标题 15/600/18、α0.85（此前 12/500）。 */}
-        <h2 className="mb-2 text-[15px] font-semibold leading-[18px] text-foreground/85">
+        <h2 className="mb-2 text-body font-semibold leading-[18px] text-foreground/85">
           {PIN_COPY.pin.label}
         </h2>
         {pinned.length === 0 ? (
           // G35：craft 空态是纯文本、居中、无虚线边框（pad 0 64，13/16）。
           <div className="px-16 py-1 text-center">
-            <p className="text-[13px] leading-4 text-foreground/55">{PIN_COPY.emptyPage.label}</p>
+            <p className="text-ui leading-4 text-foreground/55">{PIN_COPY.emptyPage.label}</p>
             {/* G1671：同一条空态的下一行是官方那枚「固定现有文档」。 */}
             <Popover
               open={pinPickerOpen}
@@ -867,14 +867,14 @@ export function TasksView({
                 }
               }}
             >
-              <PopoverTrigger className="mt-1 rounded px-2 py-1 text-[13px] font-medium text-(--craft-accent) transition-colors hover:bg-foreground/[0.05]">
+              <PopoverTrigger className="mt-1 rounded px-2 py-1 text-ui font-medium text-(--craft-accent) transition-colors hover:bg-foreground/[0.05]">
                 固定现有文档
               </PopoverTrigger>
               <PopoverContent align="center" className="max-h-72 w-64 overflow-y-auto p-1">
                 {pinCandidates === null ? (
-                  <p className="px-2 py-1.5 text-[13px] text-foreground/55">加载中…</p>
+                  <p className="px-2 py-1.5 text-ui text-foreground/55">加载中…</p>
                 ) : pinCandidates.length === 0 ? (
-                  <p className="px-2 py-1.5 text-[13px] text-foreground/55">还没有文档</p>
+                  <p className="px-2 py-1.5 text-ui text-foreground/55">还没有文档</p>
                 ) : (
                   pinCandidates.map((doc) => (
                     <button
@@ -884,7 +884,7 @@ export function TasksView({
                         setPinPickerOpen(false);
                         void pinDocument(doc.id, null, doc.title);
                       }}
-                      className="flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-[13px] text-foreground/85 hover:bg-foreground/[0.06]"
+                      className="flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-ui text-foreground/85 hover:bg-foreground/[0.06]"
                     >
                       <FileText className="size-4 shrink-0 text-foreground/45" />
                       <span className="truncate">{doc.title || '无标题文档'}</span>
@@ -935,9 +935,9 @@ export function TasksView({
       </section>
       {/* G1671：官方在固定区之后还有「带任务的文档」一段（逐篇文档 + 待办计数）。 */}
       <section className="px-4 pt-3" data-testid="tasks-docs-with-tasks">
-        <h2 className="mb-2 text-[15px] font-semibold leading-[18px] text-foreground/85">带任务的文档</h2>
+        <h2 className="mb-2 text-body font-semibold leading-[18px] text-foreground/85">带任务的文档</h2>
         {docsWithTasks.length === 0 ? (
-          <p className="px-16 py-1 text-center text-[13px] leading-4 text-foreground/55">
+          <p className="px-16 py-1 text-center text-ui leading-4 text-foreground/55">
             还没有带任务的文档
           </p>
         ) : (
@@ -946,7 +946,7 @@ export function TasksView({
               <Link
                 key={doc.id}
                 href={`/documents/${doc.id}`}
-                className="flex items-center gap-2.5 rounded-md px-1.5 py-1.5 text-[13px] leading-4 text-foreground/85 transition-colors hover:bg-foreground/[0.04] hover:text-foreground"
+                className="flex items-center gap-2.5 rounded-md px-1.5 py-1.5 text-ui leading-4 text-foreground/85 transition-colors hover:bg-foreground/[0.04] hover:text-foreground"
               >
                 <FileText className="size-4 shrink-0 text-foreground/45" />
                 <span className="min-w-0 flex-1 truncate">{doc.title}</span>
@@ -1055,7 +1055,7 @@ export function TasksView({
 
             {completed.length > 0 && (
               <section>
-                <h2 className="mb-2 text-[15px] font-semibold leading-[18px] text-foreground/85">
+                <h2 className="mb-2 text-body font-semibold leading-[18px] text-foreground/85">
                   已完成 · {completed.length}
                 </h2>
                 <TaskList
@@ -1070,7 +1070,7 @@ export function TasksView({
             )}
             {cancelled.length > 0 && (
               <section>
-                <h2 className="mb-2 text-[15px] font-semibold leading-[18px] text-foreground/85">
+                <h2 className="mb-2 text-body font-semibold leading-[18px] text-foreground/85">
                   {CANCELLED_LABEL} · {cancelled.length}
                 </h2>
                 <TaskList
@@ -1194,7 +1194,7 @@ function GroupEmpty({ hint }: { hint: string }) {
       onClick={focusAddInput}
       aria-label={TASKS_ADD_TASK}
       data-testid="tasks-zero-state"
-      className="group relative block h-[180px] w-full shrink-0 cursor-pointer select-none overflow-hidden rounded-[15px] border-none bg-foreground/5 text-center text-foreground/50 focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-[-1px] focus-visible:outline-ring"
+      className="group relative block h-[180px] w-full shrink-0 cursor-pointer select-none overflow-hidden rounded-xl border-none bg-foreground/5 text-center text-foreground/50 focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-[-1px] focus-visible:outline-ring"
     >
       <span
         aria-hidden
@@ -1491,7 +1491,7 @@ function TaskRow({
         {task.status === 'cancelled' && <CancelledBadge cancelledAt={task.cancelledAt} />}
 
         {task.recurrence && (
-          <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground">
+          <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 text-[var(--ui-xs-500-size)] text-muted-foreground">
             {describeRecurrence(task.recurrence) ??
               FREQUENCY_LABELS[parseFrequency(task.recurrence)] ??
               '重复'}
@@ -1609,7 +1609,7 @@ function TaskRow({
             }
           }}
         >
-          <label className="flex flex-col gap-1 text-[11px] text-muted-foreground">
+          <label className="flex flex-col gap-1 text-[var(--ui-xs-500-size)] text-muted-foreground">
             提醒时间
             <select
               aria-label="提醒时间"
@@ -1649,7 +1649,7 @@ function TaskRow({
           {/* G648：重复任务的那条提醒走**第二套 UI**——`dateOffset` 96 档（相对排期日提前多久），
               与上面那根绝对时刻是**两个不同的字段**。选了档位就按排期日换算成绝对时刻落库。 */}
           {rule?.freq && task.scheduleDate && (
-            <label className="flex flex-col gap-1 text-[11px] text-muted-foreground" data-testid="task-remind-offset">
+            <label className="flex flex-col gap-1 text-[var(--ui-xs-500-size)] text-muted-foreground" data-testid="task-remind-offset">
               重复内提醒
               <select
                 value=""
@@ -1670,7 +1670,7 @@ function TaskRow({
               </select>
             </label>
           )}
-          <label className="flex flex-col gap-1 text-[11px] text-muted-foreground">
+          <label className="flex flex-col gap-1 text-[var(--ui-xs-500-size)] text-muted-foreground">
             重复
             <select
               value={rule?.freq ?? ''}
@@ -1689,7 +1689,7 @@ function TaskRow({
               <option value="yearly">每年</option>
             </select>
           </label>
-          <label className="flex flex-col gap-1 text-[11px] text-muted-foreground">
+          <label className="flex flex-col gap-1 text-[var(--ui-xs-500-size)] text-muted-foreground">
             每 N 个单位
             {rule ? (
               <RepeatIntervalSelect
@@ -1701,7 +1701,7 @@ function TaskRow({
               <Input type="number" disabled value={1} readOnly />
             )}
           </label>
-          <label className="flex flex-col gap-1 text-[11px] text-muted-foreground">
+          <label className="flex flex-col gap-1 text-[var(--ui-xs-500-size)] text-muted-foreground">
             重复依据
             <select
               value={rule?.type ?? 'fixed'}
@@ -1719,7 +1719,7 @@ function TaskRow({
           <div className="sm:col-span-2">
             <RepeatAnchorNote raw={task.recurrence} />
           </div>
-          <label className="flex flex-col gap-1 text-[11px] text-muted-foreground">
+          <label className="flex flex-col gap-1 text-[var(--ui-xs-500-size)] text-muted-foreground">
             重复结束于
             <Input
               type="date"
@@ -1731,7 +1731,7 @@ function TaskRow({
           {/* G370：面板是"一次会话内连续配置"的面——提交不关它，且两个快捷行常驻：
               「提醒我…」用官方那七档里的可落档位直接写 `remindAt`；「清除 日期」一次清掉三个时间字段。 */}
           <div className="flex flex-wrap items-center gap-1.5 sm:col-span-2">
-            <span className="text-[11px] text-muted-foreground">提醒我…</span>
+            <span className="text-[var(--ui-xs-500-size)] text-muted-foreground">提醒我…</span>
             {REMIND_PRESETS.filter((preset) => isInstantPreset(preset.id)).map((preset) => (
               <button
                 key={preset.id}
@@ -1741,7 +1741,7 @@ function TaskRow({
                   const at = remindInstantFor(preset.id, new Date());
                   if (at) update({ remindAt: at.toISOString() });
                 }}
-                className="rounded-full border border-border px-2 py-0.5 text-[11px] text-muted-foreground hover:bg-foreground/4 hover:text-foreground"
+                className="rounded-full border border-border px-2 py-0.5 text-[var(--ui-xs-500-size)] text-muted-foreground hover:bg-foreground/4 hover:text-foreground"
               >
                 {preset.label}
               </button>
@@ -1750,7 +1750,7 @@ function TaskRow({
               type="button"
               data-testid="task-clear-dates"
               onClick={() => update({ remindAt: null, dueDate: null, scheduleDate: null })}
-              className="ml-auto rounded-full px-2 py-0.5 text-[11px] text-(--craft-accent) hover:bg-foreground/4"
+              className="ml-auto rounded-full px-2 py-0.5 text-[var(--ui-xs-500-size)] text-(--craft-accent) hover:bg-foreground/4"
             >
               清除 日期
             </button>
@@ -1758,7 +1758,7 @@ function TaskRow({
           {/* G260: the series batch operations — only a recurring task has "remaining" items. */}
           {task.recurrence && (
             <div className="sm:col-span-2" data-testid="series-ops">
-              <div className="mb-1 text-[11px] text-muted-foreground">重复序列</div>
+              <div className="mb-1 text-[var(--ui-xs-500-size)] text-muted-foreground">重复序列</div>
               <div className="flex flex-wrap gap-1.5">
                 {SERIES_OPS.map((op) => (
                   <button
@@ -1777,7 +1777,7 @@ function TaskRow({
                                 : 'reschedule';
                       void applySeriesOp(task.id, mapped as never, { rescheduleDays: 1 });
                     }}
-                    className="rounded-md border border-border px-2 py-1 text-[11px] text-foreground/75 transition-colors hover:bg-foreground/4"
+                    className="rounded-md border border-border px-2 py-1 text-[var(--ui-xs-500-size)] text-foreground/75 transition-colors hover:bg-foreground/4"
                   >
                     {op.label}
                   </button>

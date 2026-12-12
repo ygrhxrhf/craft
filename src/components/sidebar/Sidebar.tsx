@@ -71,7 +71,7 @@ function TreeSections({ view }: { view: 'document' | 'browse' }) {
   );
 }
 
-function SidebarBody() {
+export function SidebarBody() {
   const view = useSyncExternalStore(subscribeSidebarView, readSidebarViewNow, serverSidebarView);
   return (
     <>

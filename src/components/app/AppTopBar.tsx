@@ -24,11 +24,11 @@ export function AppTopBar() {
         onClick={openPalette}
         aria-label="打开"
         data-testid="app-topbar-search"
-        className="flex h-7 w-full max-w-[428px] items-center gap-2 rounded-[10px] bg-foreground/[0.045] px-2.5 text-[13px] font-medium leading-4 tracking-[-0.04px] text-foreground/85 transition-colors hover:bg-foreground/[0.07]"
+        className="flex h-7 w-full max-w-[428px] items-center gap-2 rounded-lg bg-foreground/[0.045] px-2.5 text-ui font-medium leading-4 tracking-[-0.04px] text-foreground/85 transition-colors hover:bg-foreground/[0.07]"
       >
         <Search className="size-4 shrink-0 text-foreground/55" />
         <span className="flex-1 truncate text-left">打开</span>
-        <kbd className="whitespace-nowrap rounded border border-foreground/10 px-1 text-[10px] font-normal text-foreground/55">
+        <kbd className="whitespace-nowrap rounded border border-foreground/10 px-1 text-caption font-normal text-foreground/55">
           {shortcut}
         </kbd>
       </button>

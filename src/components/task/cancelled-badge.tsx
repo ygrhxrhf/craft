@@ -14,7 +14,7 @@ export function CancelledBadge({ cancelledAt }: { cancelledAt: string | null }) 
     : CANCELLED_LABEL;
   return (
     <span
-      className="shrink-0 rounded bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground"
+      className="shrink-0 rounded bg-muted px-1.5 py-0.5 text-[var(--ui-xs-500-size)] text-muted-foreground"
       title={title}
     >
       {CANCELLED_LABEL}

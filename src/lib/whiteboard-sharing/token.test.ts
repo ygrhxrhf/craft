@@ -34,7 +34,9 @@ describe('whiteboard connection claims', () => {
       JSON.stringify({ ...base, scope: 'whiteboard', exp: Date.now() + 1e6, role: 'owner' }),
     ).toString('base64url');
     expect(verifyWhiteboardClaims(forged, BOARD)).toBeNull();
-    expect(verifyWhiteboardClaims(`${payload}.${signature.slice(0, -2)}aa`, BOARD)).toBeNull();
+    // 篡改签名：把最后一个字符改成不同的字符（避免 base64url 末尾松弛位导致的极低概率误通过）
+    const tamperedSig = signature.slice(0, -1) + (signature.slice(-1) === 'a' ? 'b' : 'a');
+    expect(verifyWhiteboardClaims(`${payload}.${tamperedSig}`, BOARD)).toBeNull();
   });
 
   it('rejects an expired token', () => {

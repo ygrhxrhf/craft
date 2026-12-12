@@ -37,7 +37,8 @@ jobs:
       - run: npx prisma db migrate
       - run: npx prisma db verify
       # Verify DB connection works with the configured user (postgres, not root)
-      - run: psql "$DATABASE_URL" -c "SELECT current_user, current_database();"
+      # psql doesn't support ?schema= query param, so strip it
+      - run: psql "${DATABASE_URL%%\?*}" -c "SELECT current_user, current_database();"
       - run: npm run lint
       # PDF 导出对非拉丁正文要求一枚可嵌入的中文字体（DroidSansFallbackFull 是 ttf，
       # pdf-lib 的 fontkit 直接读得了；noto-cjk 只发 ttc，这里刻意不用）。
@@ -78,7 +79,8 @@ jobs:
       - run: npx prisma contract emit
       - run: npx prisma db migrate
       # Verify DB connection works with the configured user (postgres, not root)
-      - run: psql "$DATABASE_URL" -c "SELECT current_user, current_database();"
+      # psql doesn't support ?schema= query param, so strip it
+      - run: psql "${DATABASE_URL%%\?*}" -c "SELECT current_user, current_database();"
       # playwright.config.ts starts `npm run dev`, the Hocuspocus server and the
       # tldraw sync service itself; reuseExistingServer is off when CI=1.
       - run: npx playwright install --with-deps chromium webkit

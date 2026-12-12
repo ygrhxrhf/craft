@@ -69,5 +69,7 @@ export default defineConfig({
         singleFork: true,
       },
     },
+    // 禁用文件级并行，确保测试文件完全串行执行
+    fileParallelism: false,
   },
 });

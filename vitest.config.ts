@@ -64,6 +64,10 @@ export default defineConfig({
     hookTimeout: 30_000,
     // 打真库的测试强制串行（单进程），避免并行时 beforeAll 互相踩唯一键
     pool: 'forks',
-    singleFork: true,
+    poolOptions: {
+      forks: {
+        singleFork: true,
+      },
+    },
   },
 });

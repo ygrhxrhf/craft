@@ -194,7 +194,7 @@ Authorization: Bearer ${notes.token}`);
                     {[0, 1, 2, 3, 4].map((index) => (
                       <span
                         key={index}
-                        className="block w-6 rounded-[3px] bg-background shadow-[0_1px_2px_rgba(0,0,0,0.08)] ring-1 ring-border"
+                        className="block w-6 rounded-xs bg-background shadow-[0_1px_2px_rgba(0,0,0,0.08)] ring-1 ring-border"
                         style={{ height: `${28 + index * 6}px` }}
                       />
                     ))}

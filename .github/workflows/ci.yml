@@ -82,7 +82,10 @@ jobs:
           done
         env:
           CRAFTY_PDF_FONT: /usr/share/fonts/truetype/droid/DroidSansFallbackFull.ttf
+      # 设置 UPLOAD_DIR 避免 Turbopack 因动态 process.cwd() 追踪整个项目
       - run: npm run build
+        env:
+          UPLOAD_DIR: /tmp/uploads
 
   e2e:
     needs: quality
@@ -105,6 +108,7 @@ jobs:
       COLLAB_SECRET: ci-only-collab-secret-1234567890abcdef
       TLDRAW_INTERNAL_SECRET: ci-only-tldraw-internal-secret-1234567890
       CI: true
+      UPLOAD_DIR: /tmp/uploads
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

@@ -98,7 +98,7 @@ export function CollectionBlockView({ node, selected }: NodeViewProps) {
           selected ? 'border-primary/60' : 'border-border',
         ].join(' ')}
       >
-        <div className="flex items-center gap-1.5 px-3 pt-2.5 pb-1.5 text-[11px] text-muted-foreground">
+        <div className="flex items-center gap-1.5 px-3 pt-2.5 pb-1.5 text-[var(--ui-xs-500-size)] text-muted-foreground">
           <Icon className="size-3 shrink-0" />
           <Link
             href={collectionId ? `/collections/${collectionId}` : '/collections'}
@@ -118,10 +118,10 @@ export function CollectionBlockView({ node, selected }: NodeViewProps) {
         </div>
 
         {state.kind === 'loading' && (
-          <p className="px-3 pb-2.5 text-[13px] text-muted-foreground">{EMBED_LOADING}</p>
+          <p className="px-3 pb-2.5 text-ui text-muted-foreground">{EMBED_LOADING}</p>
         )}
         {state.kind === 'unavailable' && (
-          <p className="px-3 pb-2.5 text-[13px] text-muted-foreground">{state.message}</p>
+          <p className="px-3 pb-2.5 text-ui text-muted-foreground">{state.message}</p>
         )}
         {state.kind === 'ready' && <EmbedBody collection={state.collection} requested={requested} />}
       </div>
@@ -150,10 +150,10 @@ function EmbedBody({
   if (render === 'kanban') {
     const board = kanbanColumns(properties, rows);
     if (!board.ok) {
-      return <p className="px-3 pb-2.5 text-[13px] text-muted-foreground">{board.message}</p>;
+      return <p className="px-3 pb-2.5 text-ui text-muted-foreground">{board.message}</p>;
     }
     if (board.columns.length === 0) {
-      return <p className="px-3 pb-2.5 text-[13px] text-muted-foreground">{EMBED_EMPTY_ITEMS}</p>;
+      return <p className="px-3 pb-2.5 text-ui text-muted-foreground">{EMBED_EMPTY_ITEMS}</p>;
     }
     return (
       <div className="flex max-h-[320px] items-start gap-2 overflow-auto px-3 pb-2.5">
@@ -162,7 +162,7 @@ function EmbedBody({
             key={column.id}
             className="flex w-44 shrink-0 flex-col gap-1.5 rounded-lg bg-muted/30 p-2"
           >
-            <p className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+            <p className="flex items-center gap-1.5 text-[var(--ui-xs-500-size)] text-muted-foreground">
               <span className="size-2 shrink-0 rounded-full" style={{ backgroundColor: column.color }} />
               <span className="min-w-0 truncate">{column.label}</span>
               <span className="shrink-0 text-foreground/40">{column.items.length}</span>
@@ -171,7 +171,7 @@ function EmbedBody({
               <div
                 key={item.id}
                 data-row-id={item.id}
-                className="rounded-md border border-border bg-card px-2 py-1.5 text-[12px]"
+                className="rounded-md border border-border bg-card px-2 py-1.5 text-meta"
               >
                 {itemTitle(columns, item)}
               </div>
@@ -183,7 +183,7 @@ function EmbedBody({
   }
 
   if (rows.length === 0) {
-    return <p className="px-3 pb-2.5 text-[13px] text-muted-foreground">{EMBED_EMPTY_ITEMS}</p>;
+    return <p className="px-3 pb-2.5 text-ui text-muted-foreground">{EMBED_EMPTY_ITEMS}</p>;
   }
 
   if (render === 'gallery') {
@@ -204,11 +204,11 @@ function EmbedBody({
                 )}
               </div>
               <div className="flex flex-col gap-0.5 p-2">
-                <p className="truncate text-[13px] font-medium">{card.title}</p>
+                <p className="truncate text-ui font-medium">{card.title}</p>
                 {card.lines.map((line) => (
                   <p
                     key={line.name}
-                    className="flex items-center gap-1.5 truncate text-[11px] text-muted-foreground"
+                    className="flex items-center gap-1.5 truncate text-[var(--ui-xs-500-size)] text-muted-foreground"
                   >
                     <span className="shrink-0 opacity-70">{line.name}</span>
                     <span className="truncate">{line.text}</span>
@@ -224,13 +224,13 @@ function EmbedBody({
 
   return (
     <div className="max-h-[320px] overflow-auto px-3 pb-2.5">
-      <table className="w-full border-collapse text-[13px]">
+      <table className="w-full border-collapse text-ui">
         <thead className="sticky top-0 z-10 bg-card">
           <tr>
             {columns.map((property) => (
               <th
                 key={property.id}
-                className="border-b border-border px-2 py-1 text-left text-[11px] font-medium text-muted-foreground"
+                className="border-b border-border px-2 py-1 text-left text-[var(--ui-xs-500-size)] font-medium text-muted-foreground"
               >
                 {property.name}
               </th>
@@ -261,7 +261,7 @@ function EmbedCellText({ cell }: { cell: EmbedCell }) {
         {cell.chips.map((chip) => (
           <span
             key={`${chip.label}-${chip.color}`}
-            className="rounded-full px-1.5 py-0.5 text-[11px]"
+            className="rounded-full px-1.5 py-0.5 text-[var(--ui-xs-500-size)]"
             style={{ backgroundColor: `${chip.color}20`, color: chip.color }}
           >
             {chip.label}

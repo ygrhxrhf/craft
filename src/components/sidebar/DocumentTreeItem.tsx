@@ -362,7 +362,7 @@ export function DocumentTreeItem({ document: doc, allDocuments, level }: Documen
             }
           }}
           onBlur={() => void commitRename()}
-          className="min-w-0 flex-1 rounded border border-input bg-background px-1 text-[13px] outline-none focus:border-ring"
+          className="min-w-0 flex-1 rounded border border-input bg-background px-1 text-ui outline-none focus:border-ring"
         />
       ) : (
         <>

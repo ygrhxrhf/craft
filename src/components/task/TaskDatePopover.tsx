@@ -372,7 +372,7 @@ export function TaskDatePopover({
                   )}
                   {submenu === 'repeat' && repeatStep === 'anchor' && (
                     <div className="mt-1 rounded-md border border-border/60 p-1" data-testid="repeat-anchor-step">
-                      <p className="px-1 py-0.5 text-[11px] text-muted-foreground">重复依据</p>
+                      <p className="px-1 py-0.5 text-[var(--ui-xs-500-size)] text-muted-foreground">重复依据</p>
                       <button
                         type="button"
                         data-testid="repeat-anchor-fixed"
@@ -405,7 +405,7 @@ export function TaskDatePopover({
                         type="button"
                         data-testid="repeat-anchor-back"
                         onClick={() => setRepeatStep('anchor')}
-                        className="flex w-full items-center justify-between rounded px-1 py-1 text-left text-[11px] text-muted-foreground hover:bg-muted hover:text-foreground"
+                        className="flex w-full items-center justify-between rounded px-1 py-1 text-left text-[var(--ui-xs-500-size)] text-muted-foreground hover:bg-muted hover:text-foreground"
                       >
                         <span>重复依据：{repeatAnchor === 'fixed' ? '按计划日' : '相对于完成'}</span>
                         <span aria-hidden="true">›</span>

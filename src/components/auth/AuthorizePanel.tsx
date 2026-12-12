@@ -48,11 +48,11 @@ export function AuthorizePanel({ request }: { request: AuthorizeRequest }) {
   return (
     <div className="mx-auto flex min-h-screen max-w-md flex-col items-center justify-center gap-4 px-6 text-center">
       <h1 className="text-[17px] font-semibold">使用 Craft 登录</h1>
-      <p className="text-[13px] text-foreground/55">
+      <p className="text-ui text-foreground/55">
         「{request.clientName}」想要使用你的 Craft 账号。授权后它会拿到你的姓名与邮箱。
       </p>
       {error && (
-        <p role="status" className="text-[12px] text-destructive">
+        <p role="status" className="text-meta text-destructive">
           {error}
         </p>
       )}
@@ -62,14 +62,14 @@ export function AuthorizePanel({ request }: { request: AuthorizeRequest }) {
           disabled={busy}
           onClick={() => void approve()}
           data-testid="authorize-approve"
-          className="rounded-lg bg-(--craft-accent) px-4 py-2 text-[13px] font-medium text-white"
+          className="rounded-lg bg-(--craft-accent) px-4 py-2 text-ui font-medium text-white"
         >
           授权
         </button>
         <button
           type="button"
           onClick={() => window.close()}
-          className="rounded-lg px-4 py-2 text-[13px] text-foreground/55 hover:bg-foreground/4"
+          className="rounded-lg px-4 py-2 text-ui text-foreground/55 hover:bg-foreground/4"
         >
           取消
         </button>

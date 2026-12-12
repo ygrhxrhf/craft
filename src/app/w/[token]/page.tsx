@@ -30,7 +30,7 @@ export default async function SharedWhiteboardPage({ params }: SharedWhiteboardP
         <div className="flex min-w-0 items-center gap-2">
           <span className="text-base leading-none">{board.icon ?? '🎨'}</span>
           <span className="truncate font-medium">{board.name}</span>
-          <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-[11px] text-muted-foreground">
+          <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-[var(--ui-xs-500-size)] text-muted-foreground">
             {board.permission === 'edit' && session ? '可编辑' : '只读查看'}
           </span>
         </div>

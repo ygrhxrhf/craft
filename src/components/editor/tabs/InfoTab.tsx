@@ -643,7 +643,7 @@ export function InfoTab({ documentId, editor, wordCount, isOwner, canComment = t
           >
             <Search className="size-3.5 text-muted-foreground" />
             <span>在页面中查找</span>
-            <kbd className="ml-auto text-[10px] text-foreground/40">{shortcutGlyph('FIND_IN_PAGE')}</kbd>
+            <kbd className="ml-auto text-caption text-foreground/40">{shortcutGlyph('FIND_IN_PAGE')}</kbd>
           </button>
           <button
             type="button"
@@ -694,7 +694,7 @@ export function InfoTab({ documentId, editor, wordCount, isOwner, canComment = t
             >
               <Icon className="size-3.5 text-muted-foreground" />
               <span>{label}</span>
-              <kbd className="ml-auto text-[10px] text-foreground/40">{shortcutGlyph(bindingId)}</kbd>
+              <kbd className="ml-auto text-caption text-foreground/40">{shortcutGlyph(bindingId)}</kbd>
             </button>
           ))}
           {/* G197/G1594：组合＝把选区触及的块包进卡片；取消组合＝降级成「h3 标题＋子块」的页面块形。 */}
@@ -814,7 +814,7 @@ export function InfoTab({ documentId, editor, wordCount, isOwner, canComment = t
               </div>
               {/* G149: PDF 纸张三档 + 深色 / 页码 / 水印。 */}
               <div className="mb-2 space-y-1.5" data-testid="pdf-export-options">
-                <p className="text-[11px] text-muted-foreground">{PDF_PAPER_LABEL}</p>
+                <p className="text-[var(--ui-xs-500-size)] text-muted-foreground">{PDF_PAPER_LABEL}</p>
                 <div className="grid grid-cols-3 gap-1">
                   {PDF_PAPER_OPTIONS.map((option) => (
                     <button
@@ -845,7 +845,7 @@ export function InfoTab({ documentId, editor, wordCount, isOwner, canComment = t
                         aria-label={option.label}
                         onClick={() => setPdfOptions((current) => ({ ...current, [option.id]: !on }))}
                         className={cn(
-                          'rounded-md border px-1.5 py-1 text-[11px] transition-colors',
+                          'rounded-md border px-1.5 py-1 text-[var(--ui-xs-500-size)] transition-colors',
                           on
                             ? 'border-craft-accent bg-craft-accent/10 text-foreground'
                             : 'border-foreground/10 text-foreground/55 hover:bg-foreground/4'
@@ -868,7 +868,7 @@ export function InfoTab({ documentId, editor, wordCount, isOwner, canComment = t
               {/* G64: 分享卡片图片的两段配置（字体大小 / 页面大小）。 */}
               <div className="mt-2 space-y-2 border-t border-foreground/10 pt-2">
                 <div>
-                  <p className="mb-1 text-[11px] text-muted-foreground">{SHARE_IMAGE_FONT_SECTION.label}</p>
+                  <p className="mb-1 text-[var(--ui-xs-500-size)] text-muted-foreground">{SHARE_IMAGE_FONT_SECTION.label}</p>
                   <div className="grid grid-cols-3 gap-1">
                     {SHARE_IMAGE_FONT_OPTIONS.map((option) => (
                       <button
@@ -889,7 +889,7 @@ export function InfoTab({ documentId, editor, wordCount, isOwner, canComment = t
                   </div>
                 </div>
                 <div>
-                  <p className="mb-1 text-[11px] text-muted-foreground">{SHARE_IMAGE_SIZE_SECTION.label}</p>
+                  <p className="mb-1 text-[var(--ui-xs-500-size)] text-muted-foreground">{SHARE_IMAGE_SIZE_SECTION.label}</p>
                   <div className="grid grid-cols-4 gap-1">
                     {SHARE_IMAGE_SIZE_OPTIONS.map((option) => (
                       <button
@@ -898,7 +898,7 @@ export function InfoTab({ documentId, editor, wordCount, isOwner, canComment = t
                         aria-pressed={imageSize === option.id}
                         onClick={() => setImageSize(option.id)}
                         className={cn(
-                          'rounded-md border px-1 py-1 text-[11px] transition-colors',
+                          'rounded-md border px-1 py-1 text-[var(--ui-xs-500-size)] transition-colors',
                           imageSize === option.id
                             ? 'border-craft-accent bg-craft-accent/10 text-foreground'
                             : 'border-foreground/10 text-foreground/55 hover:bg-foreground/4'

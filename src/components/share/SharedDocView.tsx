@@ -113,7 +113,7 @@ export function SharedDocView({
           style={{ background: washiGradient }}
         />
       )}
-      <div className="mx-auto max-w-[720px] px-5 pb-32 pt-12 md:px-12">
+      <div className="mx-auto max-w-[var(--editor-measure)] px-5 pb-32 pt-12 md:px-12">
         {isColorCover && (
           <div className="mb-6 h-48 w-full rounded-lg" style={{ backgroundColor: coverImage! }} />
         )}

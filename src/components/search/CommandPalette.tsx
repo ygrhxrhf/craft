@@ -378,7 +378,7 @@ export function CommandPalette() {
                 <Terminal className="size-4" />
                 <span>{command.title}</span>
                 {!commandEnabled(command) && (
-                  <span className="ml-auto text-[10px] text-muted-foreground/60">未接入</span>
+                  <span className="ml-auto text-caption text-muted-foreground/60">未接入</span>
                 )}
               </CommandItem>
             ))}
@@ -507,7 +507,7 @@ export function CommandPalette() {
             className="justify-center gap-2 text-muted-foreground"
           >
             {SEE_MORE_RESULTS}
-            <kbd className="rounded border border-border px-1 text-[10px]">{PRESS_ENTER}</kbd>
+            <kbd className="rounded border border-border px-1 text-caption">{PRESS_ENTER}</kbd>
           </CommandItem>
         )}
       </CommandList>

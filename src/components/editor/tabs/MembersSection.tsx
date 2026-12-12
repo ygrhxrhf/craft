@@ -183,17 +183,17 @@ export function MembersSection({ documentId, canManage }: MembersSectionProps) {
 
   return (
     <section>
-      <h4 className="mb-2 text-[10px] font-medium uppercase tracking-wider text-muted-foreground/60">
+      <h4 className="mb-2 text-caption font-medium uppercase tracking-wider text-muted-foreground/60">
         协作者{members.length > 0 ? ` (${members.length})` : ''}
       </h4>
 
       <div className="space-y-1">
         {members.map((member) => (
           <div key={member.id} className="flex items-center gap-2 rounded-md px-2 py-1.5">
-            <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-muted text-[11px] uppercase text-muted-foreground">
+            <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-muted text-[var(--ui-xs-500-size)] uppercase text-muted-foreground">
               {(member.name || member.email).slice(0, 1)}
             </span>
-            <span className="min-w-0 flex-1 truncate text-[13px]">
+            <span className="min-w-0 flex-1 truncate text-ui">
               {member.name || member.email}
             </span>
             {canManage ? (
@@ -202,7 +202,7 @@ export function MembersSection({ documentId, canManage }: MembersSectionProps) {
                   aria-label={`协作者权限：${member.email}`}
                   value={member.role}
                   onChange={(e) => void handleRoleChange(member.id, e.target.value as MemberRole)}
-                  className="h-6 rounded border border-input bg-transparent px-1 text-[11px] outline-none focus:border-ring"
+                  className="h-6 rounded border border-input bg-transparent px-1 text-[var(--ui-xs-500-size)] outline-none focus:border-ring"
                 >
                   {ROLES.map((option) => (
                     <option key={option} value={option}>
@@ -220,7 +220,7 @@ export function MembersSection({ documentId, canManage }: MembersSectionProps) {
                 </button>
               </>
             ) : (
-              <span className="shrink-0 text-[11px] text-muted-foreground">
+              <span className="shrink-0 text-[var(--ui-xs-500-size)] text-muted-foreground">
                 {ROLE_LABELS[member.role]}
               </span>
             )}
@@ -242,13 +242,13 @@ export function MembersSection({ documentId, canManage }: MembersSectionProps) {
             }}
             placeholder="邮箱地址"
             aria-label="协作者邮箱"
-            className="h-7 min-w-0 flex-1 rounded-md border border-input bg-transparent px-2 text-[12px] outline-none focus:border-ring"
+            className="h-7 min-w-0 flex-1 rounded-md border border-input bg-transparent px-2 text-meta outline-none focus:border-ring"
           />
           <select
             aria-label="新增协作者权限"
             value={role}
             onChange={(e) => setRole(e.target.value as MemberRole)}
-            className="h-7 shrink-0 rounded-md border border-input bg-transparent px-1 text-[11px] outline-none focus:border-ring"
+            className="h-7 shrink-0 rounded-md border border-input bg-transparent px-1 text-[var(--ui-xs-500-size)] outline-none focus:border-ring"
           >
             {ROLES.map((option) => (
               <option key={option} value={option}>
@@ -261,7 +261,7 @@ export function MembersSection({ documentId, canManage }: MembersSectionProps) {
             onClick={() => void handleAdd()}
             disabled={busy || !email.trim()}
             aria-label="添加协作者"
-            className="h-7 shrink-0 rounded-md border border-input px-2 text-[11px] transition-colors hover:bg-muted"
+            className="h-7 shrink-0 rounded-md border border-input px-2 text-[var(--ui-xs-500-size)] transition-colors hover:bg-muted"
           >
             {busy ? <Loader2 className="size-3 animate-spin" /> : '添加'}
           </button>
@@ -269,7 +269,7 @@ export function MembersSection({ documentId, canManage }: MembersSectionProps) {
       )}
 
       {error && (
-        <p role="alert" className="mt-1.5 text-[11px] text-destructive">
+        <p role="alert" className="mt-1.5 text-[var(--ui-xs-500-size)] text-destructive">
           {error}
         </p>
       )}

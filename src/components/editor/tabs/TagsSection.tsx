@@ -191,16 +191,16 @@ export function TagsSection({ documentId }: TagsSectionProps) {
 
   return (
     <section>
-      <h4 className="mb-2 flex items-baseline gap-1.5 text-[10px] font-medium uppercase tracking-wider text-muted-foreground/60">
+      <h4 className="mb-2 flex items-baseline gap-1.5 text-caption font-medium uppercase tracking-wider text-muted-foreground/60">
         {TAGS_TITLE}
-        <span className="text-[10px] normal-case tracking-normal">{formatTagCount(tags.length)}</span>
+        <span className="text-caption normal-case tracking-normal">{formatTagCount(tags.length)}</span>
       </h4>
 
       <div className="flex flex-wrap gap-1.5">
         {tags.map((tag) => (
           <span
             key={tag.id}
-            className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[12px] text-white"
+            className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-meta text-white"
             style={{ backgroundColor: tag.color }}
           >
             <Link href={`/tags/${tag.id}`} className="hover:underline">
@@ -240,7 +240,7 @@ export function TagsSection({ documentId }: TagsSectionProps) {
           placeholder={ENTER_VALID_TAG}
           aria-label="添加标签"
           aria-describedby="tag-feedback"
-          className="min-w-0 flex-1 rounded-md border border-border bg-transparent px-2 py-1 text-[13px] outline-none focus:border-primary"
+          className="min-w-0 flex-1 rounded-md border border-border bg-transparent px-2 py-1 text-ui outline-none focus:border-primary"
         />
         <button
           type="submit"
@@ -257,8 +257,8 @@ export function TagsSection({ documentId }: TagsSectionProps) {
         data-tag-feedback={feedback.kind}
         className={
           feedback.kind === 'invalid'
-            ? 'mt-1.5 text-[11px] text-destructive'
-            : 'mt-1.5 text-[11px] text-muted-foreground'
+            ? 'mt-1.5 text-[var(--ui-xs-500-size)] text-destructive'
+            : 'mt-1.5 text-[var(--ui-xs-500-size)] text-muted-foreground'
         }
       >
         {feedback.message}
@@ -274,7 +274,7 @@ export function TagsSection({ documentId }: TagsSectionProps) {
               key={tag.id}
               type="button"
               onClick={() => void add(tag.name)}
-              className="rounded-full border border-dashed border-border px-2 py-0.5 text-[12px] text-muted-foreground transition-colors hover:border-solid hover:text-foreground"
+              className="rounded-full border border-dashed border-border px-2 py-0.5 text-meta text-muted-foreground transition-colors hover:border-solid hover:text-foreground"
             >
               {tag.name}
             </button>

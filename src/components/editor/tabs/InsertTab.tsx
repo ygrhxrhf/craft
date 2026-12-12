@@ -147,7 +147,7 @@ export function InsertTab({ editor }: InsertTabProps) {
             data-testid={`insert-subview-${view}`}
             onClick={() => setSubView(view)}
             className={cn(
-              'rounded-md px-2.5 py-1 text-[12px] transition-colors',
+              'rounded-md px-2.5 py-1 text-meta transition-colors',
               view === subView
                 ? 'bg-foreground/8 font-medium text-foreground'
                 : 'text-muted-foreground hover:bg-foreground/4',
@@ -160,7 +160,7 @@ export function InsertTab({ editor }: InsertTabProps) {
 
       {subView === 'shortcuts' ? (
         <div data-testid="insert-shortcuts-view">
-          <h4 className="mb-1.5 text-[10px] font-medium uppercase tracking-wider text-muted-foreground/60">
+          <h4 className="mb-1.5 text-caption font-medium uppercase tracking-wider text-muted-foreground/60">
             {MARKDOWN_SHORTCUTS_TITLE}
           </h4>
           {/* 只列本地**真的会触发**的规则（源自 `markdown-shortcuts.ts` 的输入规则表）。 */}
@@ -168,10 +168,10 @@ export function InsertTab({ editor }: InsertTabProps) {
             {MARKDOWN_SHORTCUTS.map((rule) => (
               <li
                 key={rule.syntax}
-                className="flex items-center justify-between gap-3 rounded-lg bg-foreground/4 px-2.5 py-1.5 text-[12px]"
+                className="flex items-center justify-between gap-3 rounded-lg bg-foreground/4 px-2.5 py-1.5 text-meta"
               >
                 <span>{rule.label}</span>
-                <kbd className="rounded border border-border bg-background px-1.5 py-0.5 font-mono text-[11px] text-foreground/70">
+                <kbd className="rounded border border-border bg-background px-1.5 py-0.5 font-mono text-[var(--ui-xs-500-size)] text-foreground/70">
                   {rule.syntax}
                 </kbd>
               </li>
@@ -181,11 +181,11 @@ export function InsertTab({ editor }: InsertTabProps) {
       ) : (
         <>
           {/* `sidebar.insert.subtitle`, verbatim. */}
-          <p className="mb-3 text-[11px] text-muted-foreground">{INSERT_PANEL_SUBTITLE}</p>
+          <p className="mb-3 text-[var(--ui-xs-500-size)] text-muted-foreground">{INSERT_PANEL_SUBTITLE}</p>
           {PANEL_ITEMS.map((group, i) => (
         <div key={group.title ?? `flat-${i}`} className="mb-3">
           {group.title && (
-            <h4 className="mb-1.5 text-[10px] font-medium uppercase tracking-wider text-muted-foreground/60">
+            <h4 className="mb-1.5 text-caption font-medium uppercase tracking-wider text-muted-foreground/60">
               {group.title}
             </h4>
           )}
@@ -247,7 +247,7 @@ export function InsertTab({ editor }: InsertTabProps) {
                   data-disabled={unavailable || undefined}
                   className={cn(
                     'group flex w-full items-center gap-2.5 rounded-lg border border-border/70 bg-card px-2.5 py-2',
-                    'text-[13px] text-foreground shadow-xxs transition-colors',
+                    'text-ui text-foreground shadow-xxs transition-colors',
                     unavailable
                       ? ''
                       : draggable
@@ -267,10 +267,10 @@ export function InsertTab({ editor }: InsertTabProps) {
                         as a prefix of "label + 本地暂未实现". */}
                     <span>{item.label}</span>
                     {unavailable && (
-                      <span className="ml-1.5 text-[10px] text-muted-foreground/70">本地暂未实现</span>
+                      <span className="ml-1.5 text-caption text-muted-foreground/70">本地暂未实现</span>
                     )}
                     {item.hint && (
-                      <span className="block text-[10px] text-muted-foreground/60">{item.hint}</span>
+                      <span className="block text-caption text-muted-foreground/60">{item.hint}</span>
                     )}
                   </span>
                   {draggable && <GripVertical className="size-4 shrink-0 text-muted-foreground/40" />}
@@ -281,7 +281,7 @@ export function InsertTab({ editor }: InsertTabProps) {
                       onMouseLeave={() => setGridHover(null)}
                       className="rounded-lg border border-border bg-background p-2"
                     >
-                      <p className="mb-1.5 text-[10px] text-muted-foreground/60">
+                      <p className="mb-1.5 text-caption text-muted-foreground/60">
                         {gridHover ? `${gridHover.rows} × ${gridHover.cols}` : '选择行数和列数'}
                       </p>
                       <div

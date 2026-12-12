@@ -119,7 +119,7 @@ export function SettingsModal() {
             <div className="flex flex-col items-center">
               <div className="relative">
                 <div
-                  className="flex size-24 items-center justify-center rounded-[22px] text-3xl font-semibold text-white"
+                  className="flex size-24 items-center justify-center rounded-2xl text-3xl font-semibold text-white"
                   style={{
                     backgroundImage:
                       'repeating-linear-gradient(45deg, rgb(255 255 255 / .16) 0 20px, rgb(255 255 255 / 0) 20px 52px), linear-gradient(to bottom right, #d33bf0, #7e22ce)',
@@ -127,11 +127,11 @@ export function SettingsModal() {
                 >
                   {spaceName.slice(0, 2)}
                 </div>
-                <span className="absolute -bottom-1.5 right-0 rounded-full bg-foreground px-2 py-0.5 text-[10px] font-medium text-background">
+                <span className="absolute -bottom-1.5 right-0 rounded-full bg-foreground px-2 py-0.5 text-caption font-medium text-background">
                   Free
                 </span>
               </div>
-              <div className="mt-4 flex max-w-full items-center gap-1 text-[15px] font-semibold">
+              <div className="mt-4 flex max-w-full items-center gap-1 text-body font-semibold">
                 <span className="truncate">{spaceName}</span>
                 <ChevronDown className="size-4 shrink-0 text-foreground/60" />
               </div>
@@ -143,13 +143,13 @@ export function SettingsModal() {
                   'radial-gradient(56px 22px at 18% 32%, rgb(255 255 255 / .85), transparent 70%), radial-gradient(72px 26px at 78% 18%, rgb(255 255 255 / .75), transparent 70%), radial-gradient(64px 24px at 55% 80%, rgb(255 255 255 / .6), transparent 70%), linear-gradient(135deg, #b9dcef, #dceef8)',
               }}
             >
-              <div className="flex items-center gap-1.5 text-[13px] font-black tracking-widest">
+              <div className="flex items-center gap-1.5 text-ui font-black tracking-widest">
                 CRAFT
-                <span className="rounded-full bg-foreground px-2 py-0.5 text-[10px] font-bold text-background">
+                <span className="rounded-full bg-foreground px-2 py-0.5 text-caption font-bold text-background">
                   PLUS
                 </span>
               </div>
-              <p className="mt-2 text-[11px] leading-4 text-foreground/60">
+              <p className="mt-2 text-[var(--ui-xs-500-size)] leading-4 text-foreground/60">
                 一个功能齐全的帐户。获取无限内容和存储空间，记录你的所有创意。
               </p>
             </div>
@@ -171,7 +171,7 @@ export function SettingsModal() {
                     onClick={() => setSection(key)}
                     aria-current={section === key ? 'true' : undefined}
                     className={cn(
-                      'flex h-8 w-[200px] items-center gap-2 rounded-[10px] px-2 text-[13px] font-medium text-foreground/85 transition-colors',
+                      'flex h-8 w-[200px] items-center gap-2 rounded-lg px-2 text-ui font-medium text-foreground/85 transition-colors',
                       'hover:bg-foreground/4',
                       section === key && 'bg-foreground/8 text-foreground hover:bg-foreground/8'
                     )}
@@ -191,7 +191,7 @@ export function SettingsModal() {
               onClick={() => setSection('about')}
               aria-current={section === 'about' ? 'true' : undefined}
               className={cn(
-                'flex h-8 w-[200px] items-center gap-2 rounded-[10px] px-2 text-[13px] font-medium text-foreground/85 transition-colors',
+                'flex h-8 w-[200px] items-center gap-2 rounded-lg px-2 text-ui font-medium text-foreground/85 transition-colors',
                 'hover:bg-foreground/4',
                 section === 'about' && 'bg-foreground/8 text-foreground hover:bg-foreground/8'
               )}
@@ -204,11 +204,11 @@ export function SettingsModal() {
           {/* G1661：官方把账号行钉在左栏底部，不随分组滚动。 */}
           <div className="shrink-0 border-t border-(--foreground-150) px-5 py-3">
             <div className="flex items-center gap-2.5 px-2">
-              <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-fuchsia-500 to-purple-700 text-[13px] font-semibold text-white">
+              <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-fuchsia-500 to-purple-700 text-ui font-semibold text-white">
                 {profile?.name?.slice(0, 1) ?? '我'}
               </div>
               <div className="min-w-0">
-                <div className="truncate text-[13px] font-semibold">{profile?.name ?? '未登录'}</div>
+                <div className="truncate text-ui font-semibold">{profile?.name ?? '未登录'}</div>
                 <div className="truncate text-xs text-foreground/55">{profile?.email ?? ''}</div>
               </div>
             </div>
@@ -217,7 +217,7 @@ export function SettingsModal() {
 
         <div className="flex min-w-0 flex-1 flex-col border-l border-foreground/4">
           <header className="flex h-14 shrink-0 items-center justify-between pl-6 pr-5">
-            <h2 className="text-[15px] font-semibold">{SECTION_TITLES[section]}</h2>
+            <h2 className="text-body font-semibold">{SECTION_TITLES[section]}</h2>
             <button
               type="button"
               onClick={close}

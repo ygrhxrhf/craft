@@ -34,13 +34,13 @@ export function ImportButton() {
           <Download className="size-4" />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="start">
-          <div className="px-2 py-1.5 text-[11px] font-medium text-muted-foreground">
+          <div className="px-2 py-1.5 text-[var(--ui-xs-500-size)] font-medium text-muted-foreground">
             {IMPORT_WHERE}
           </div>
           {IMPORT_SOURCES.map((source) => (
             <DropdownMenuItem key={source.id} onClick={openMarkdown}>
               <span className="min-w-0 flex-1">{source.label}</span>
-              <span className="ml-2 shrink-0 text-[11px] text-muted-foreground/70">{source.hint}</span>
+              <span className="ml-2 shrink-0 text-[var(--ui-xs-500-size)] text-muted-foreground/70">{source.hint}</span>
             </DropdownMenuItem>
           ))}
           <DropdownMenuItem onClick={openBundle}>

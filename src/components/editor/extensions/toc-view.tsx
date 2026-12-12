@@ -82,7 +82,7 @@ export function TableOfContentsView({ editor }: NodeViewProps) {
   if (entries.length === 0) {
     return (
       <NodeViewWrapper as="div">
-        <div className="flex items-center gap-2 rounded-lg border border-dashed border-border px-3 py-2 text-[13px] text-muted-foreground">
+        <div className="flex items-center gap-2 rounded-lg border border-dashed border-border px-3 py-2 text-ui text-muted-foreground">
           <List className="size-4" />
           目录：{TOC_PLACEHOLDER}
         </div>
@@ -96,7 +96,7 @@ export function TableOfContentsView({ editor }: NodeViewProps) {
         aria-label="目录"
         className="my-2 rounded-lg border border-border bg-muted/20 px-3 py-2"
       >
-        <p className="mb-1 text-[10px] font-medium uppercase tracking-wider text-muted-foreground/60">
+        <p className="mb-1 text-caption font-medium uppercase tracking-wider text-muted-foreground/60">
           目录
         </p>
         <ul className="space-y-0.5">
@@ -105,7 +105,7 @@ export function TableOfContentsView({ editor }: NodeViewProps) {
               <button
                 type="button"
                 onClick={() => (entry.documentId ? router.push(`/documents/${entry.documentId}`) : jump(entry.index))}
-                className="block w-full truncate rounded px-1 py-0.5 text-left text-[13px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                className="block w-full truncate rounded px-1 py-0.5 text-left text-ui text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                 style={{ paddingLeft: `${(entry.level - 1) * 0.75 + 0.25}rem` }}
               >
                 {entry.text}

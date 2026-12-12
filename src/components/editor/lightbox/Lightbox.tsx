@@ -90,7 +90,7 @@ export function Lightbox() {
         className="max-h-full max-w-full rounded-lg object-contain shadow-2xl"
       />
       {gallery.length > 1 && (
-        <span className="absolute bottom-4 text-[12px] tabular-nums text-white/70">
+        <span className="absolute bottom-4 text-meta tabular-nums text-white/70">
           {index + 1} / {gallery.length}
         </span>
       )}

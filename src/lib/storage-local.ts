@@ -13,7 +13,9 @@ export function setUploadDirForTest(dir: string | null): void {
 }
 
 export function uploadDir(): string {
-  return overrideDir ?? path.join(process.cwd(), 'uploads');
+  // 允许通过环境变量指定上传目录，避免 Turbopack 因动态 process.cwd() 追踪整个项目
+  // 生产环境建议设置 UPLOAD_DIR=/app/uploads；开发环境默认 process.cwd()/uploads
+  return overrideDir ?? process.env.UPLOAD_DIR ?? path.join(process.cwd(), 'uploads');
 }
 
 function safeStoredName(originalName: string): string {

@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { waitForSavedAndPersisted, waitForContentPersisted } from './helpers/wait-for-persist';
 
 const email = 'craft-test@example.com';
 const password = 'test1234';
@@ -493,7 +494,7 @@ test('publishing a document serves it at a custom /p address', async ({ page, br
   await editor.click();
   await page.keyboard.type(marker, { delay: 8 });
   // ⌘S 已撤（G69）：等编辑器 2s 去抖 flush 落地，再读公开页。
-  await page.waitForTimeout(2_600);
+  await waitForContentPersisted(page, marker);
   await expect(page.getByText('所有更改已保存')).toBeVisible({ timeout: 20_000 });
 
   // G931: 入口按钮的可见文本是「共享」，没有 aria-label。
@@ -551,9 +552,8 @@ test('sidebar tree items expose a right-click menu', async ({ page }) => {
   await newDocument(page);
   await page.locator('input[placeholder="页面标题"]').fill(title);
   // ⌘S 已撤（G69，官方无保存快捷键）：标题写入走 header 500ms 去抖 → sync-core 2s 去抖 flush。
-  // 等两轮去抖落地后再重载，否则标题还在队列里、服务端还是旧标题。
-  await page.waitForTimeout(2_600);
-  await expect(page.getByText('所有更改已保存')).toBeVisible({ timeout: 20_000 });
+  // 等「所有更改已保存」出现并确认服务端已落地，再重载。
+  await waitForSavedAndPersisted(page, title);
 
   const sidebar = page.locator('aside');
   // The tree refetches on navigation, not on a title write, so reload to pick the row up.
@@ -592,7 +592,7 @@ test('sidebar tree items expose a right-click menu', async ({ page }) => {
 
   // Deleting the document you are reading bounces back to the document list.
   // ⌘S 已撤（G69）：等 rename flush 落地再跳转，否则服务端还是旧标题。
-  await page.waitForTimeout(2_600);
+  await waitForSavedAndPersisted(page, renamed);
   await page.getByRole('link', { name: '文档' }).first().click();
   await openMenu(renamed);
   await page.getByRole('menu').getByRole('menuitem', { name: /移至最近删除/ }).click();

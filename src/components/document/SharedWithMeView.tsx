@@ -79,14 +79,14 @@ export function SharedWithMeView({ documents, now }: { documents: SharedDoc[]; n
             data-testid="shared-sort-menu"
             className="absolute right-0 top-10 z-10 flex w-48 flex-col rounded-md border border-border bg-background p-1 shadow-lg"
           >
-            <div className="px-2 py-1 text-[11px] font-medium text-foreground/45">{SORT_BY_LABEL}</div>
+            <div className="px-2 py-1 text-[var(--ui-xs-500-size)] font-medium text-foreground/45">{SORT_BY_LABEL}</div>
             {SORT_DIMENSIONS.map((dimension) => (
               <button
                 key={dimension}
                 type="button"
                 data-testid={`shared-sort-${dimension}`}
                 onClick={() => setSharedSort(nextSortForDimension(sharedSort, dimension))}
-                className="flex min-h-8 items-center gap-2 rounded-md px-2 text-left text-[13px] hover:bg-foreground/4"
+                className="flex min-h-8 items-center gap-2 rounded-md px-2 text-left text-ui hover:bg-foreground/4"
               >
                 <span className="min-w-0 flex-1 truncate">
                   {SORT_DIMENSION_LABELS[dimension as SortDimension]}

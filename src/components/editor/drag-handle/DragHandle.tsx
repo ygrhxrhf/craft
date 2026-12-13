@@ -1021,7 +1021,7 @@ export function DragHandle({ editor, documentId }: { editor: Editor; documentId:
                       /* G1439：官方「添加内容」带次级说明文案，逐字取采集面。 */
                       <span className="flex flex-col">
                         <span>{item.label}</span>
-                        <span className="text-[11px] font-normal text-muted-foreground/80">在此区块内添加内容</span>
+                        <span className="text-[var(--ui-xs-500-size)] font-normal text-muted-foreground/80">在此区块内添加内容</span>
                       </span>
                     ) : (
                       item.label

@@ -370,12 +370,12 @@ export function FolderTreeItem({ folder, allFolders, allDocuments, documentCount
             }
           }}
           onBlur={() => void commitRename()}
-          className="min-w-0 flex-1 rounded border border-input bg-background px-1 text-[13px] outline-none focus:border-ring"
+          className="min-w-0 flex-1 rounded border border-input bg-background px-1 text-ui outline-none focus:border-ring"
         />
       ) : (
         <>
           <span className="truncate">{folder.name}</span>
-          <span className="ml-auto shrink-0 text-[11px] tabular-nums text-muted-foreground">
+          <span className="ml-auto shrink-0 text-[var(--ui-xs-500-size)] tabular-nums text-muted-foreground">
             {formatDocCount(documentCounts.get(folder.id) ?? 0)}
           </span>
         </>

@@ -126,8 +126,8 @@ export function AssistantPanel() {
       <div>
         <div className="flex items-center justify-between gap-4 rounded-xl bg-foreground/4 px-4 py-3">
           <div className="min-w-0">
-            <div className="text-[13px] font-medium">{ENABLE_ASSISTANT}</div>
-            <p className="mt-0.5 text-[12px] leading-relaxed text-foreground/55">
+            <div className="text-ui font-medium">{ENABLE_ASSISTANT}</div>
+            <p className="mt-0.5 text-meta leading-relaxed text-foreground/55">
               {ENABLE_ASSISTANT_DESC}
             </p>
           </div>
@@ -139,16 +139,16 @@ export function AssistantPanel() {
           />
         </div>
         {settings && !settings.enabled && (
-          <p role="status" className="mt-2 text-[12px] text-muted-foreground">
+          <p role="status" className="mt-2 text-meta text-muted-foreground">
             {ASSISTANT_DISABLED}
           </p>
         )}
 
-        <p className="mt-4 text-[13px] leading-relaxed text-foreground/55">
+        <p className="mt-4 text-ui leading-relaxed text-foreground/55">
           {SPACE_ASSISTANT_DESC}
         </p>
         <div className="mt-2 flex items-center justify-between gap-4 rounded-xl bg-foreground/4 px-4 py-3">
-          <div className="text-[13px] font-medium">此空间</div>
+          <div className="text-ui font-medium">此空间</div>
           <Switch
             checked={settings?.spaceEnabled ?? true}
             disabled={busy || settings === null || !settings.enabled}
@@ -159,12 +159,12 @@ export function AssistantPanel() {
       </div>
 
       <div>
-        <h3 className="text-[15px] font-semibold">{SAVED_PROMPTS_TITLE}</h3>
-        <p className="mt-1 text-[13px] text-foreground/55">{customPromptLimitDesc()}</p>
+        <h3 className="text-body font-semibold">{SAVED_PROMPTS_TITLE}</h3>
+        <p className="mt-1 text-ui text-foreground/55">{customPromptLimitDesc()}</p>
 
         <div className="mt-3 space-y-1.5">
           {loaded && prompts.length === 0 && (
-            <div className="rounded-xl bg-foreground/4 px-4 py-3 text-[13px] text-foreground/55">
+            <div className="rounded-xl bg-foreground/4 px-4 py-3 text-ui text-foreground/55">
               还没有保存的提示。
             </div>
           )}
@@ -174,7 +174,7 @@ export function AssistantPanel() {
               data-testid="saved-prompt"
               className="flex items-start gap-3 rounded-xl bg-foreground/4 px-4 py-3"
             >
-              <p className="min-w-0 flex-1 text-[13px] leading-relaxed whitespace-pre-wrap break-words">
+              <p className="min-w-0 flex-1 text-ui leading-relaxed whitespace-pre-wrap break-words">
                 {item.prompt}
               </p>
               <button
@@ -197,17 +197,17 @@ export function AssistantPanel() {
             rows={3}
             aria-label={CREATE_CUSTOM_PROMPT}
             placeholder={CREATE_CUSTOM_PROMPT}
-            className="w-full resize-none bg-transparent text-[13px] leading-relaxed outline-none placeholder:text-foreground/35"
+            className="w-full resize-none bg-transparent text-ui leading-relaxed outline-none placeholder:text-foreground/35"
           />
           <div className="mt-2 flex items-center justify-between">
-            <span className="text-[12px] tabular-nums text-foreground/45">
+            <span className="text-meta tabular-nums text-foreground/45">
               {draft.length}/{MAX_PROMPT_CHARS}
             </span>
             <button
               type="button"
               onClick={() => void add()}
               disabled={busy || !draft.trim()}
-              className="rounded-md bg-(--craft-accent) px-3 py-1 text-[12px] text-white transition-colors hover:bg-(--craft-accent-hover)"
+              className="rounded-md bg-(--craft-accent) px-3 py-1 text-meta text-white transition-colors hover:bg-(--craft-accent-hover)"
             >
               {CREATE_CUSTOM_PROMPT}
             </button>
@@ -219,8 +219,8 @@ export function AssistantPanel() {
           G123：官方给"清除历史"配了一句无法撤销的确认（与"删除对话"各一句）⇒ 清空之前先问。 */}
       <div className="flex items-center justify-between gap-4 rounded-xl bg-foreground/4 px-4 py-3">
         <div className="min-w-0">
-          <div className="text-[13px] font-medium">AI 历史</div>
-          <p className="mt-0.5 text-[12px] text-foreground/55">清除保存在此设备上的全部 AI 结果。</p>
+          <div className="text-ui font-medium">AI 历史</div>
+          <p className="mt-0.5 text-meta text-foreground/55">清除保存在此设备上的全部 AI 结果。</p>
         </div>
         <button
           type="button"
@@ -235,7 +235,7 @@ export function AssistantPanel() {
               toast.add({ type: 'success', title: '已清除 AI 历史' });
             });
           }}
-          className="shrink-0 rounded-md border border-border px-3 py-1 text-[12px] transition-colors hover:bg-foreground/6"
+          className="shrink-0 rounded-md border border-border px-3 py-1 text-meta transition-colors hover:bg-foreground/6"
         >
           {CLEAR_HISTORY_LABEL}
         </button>

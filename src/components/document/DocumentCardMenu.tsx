@@ -170,7 +170,7 @@ export function DocumentCardMenu({ documentId, title, at, onClose }: DocumentCar
     >
       {moveOpen ? (
         <>
-          <div className="px-2 py-1 text-[11px] text-muted-foreground">移至</div>
+          <div className="px-2 py-1 text-[var(--ui-xs-500-size)] text-muted-foreground">移至</div>
           {/* G19：文件夹是整棵树（craft-test 有 61 个根夹），不封高会把目标顶到视口外且滚不到。 */}
           <div className="max-h-[min(60vh,360px)] overflow-y-auto">
             <button

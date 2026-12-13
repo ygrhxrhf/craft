@@ -33,10 +33,10 @@ export default async function TagsPage() {
           ) : (
             <section>
               <div className="mb-2 flex items-baseline gap-2">
-                <h2 className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground/60">
+                <h2 className="text-caption font-medium uppercase tracking-wider text-muted-foreground/60">
                   {ALL_TAGS}
                 </h2>
-                <span className="text-[11px] text-foreground/55">{formatTagCount(tree.tagCount)}</span>
+                <span className="text-[var(--ui-xs-500-size)] text-foreground/55">{formatTagCount(tree.tagCount)}</span>
               </div>
               <TagTreeList groups={tree.groups} />
             </section>

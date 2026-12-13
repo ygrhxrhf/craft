@@ -37,7 +37,7 @@ export function IntegrationsPanel() {
 
   if (rows === null) {
     return (
-      <p className="flex items-center gap-2 py-3 text-[13px] text-foreground/55">
+      <p className="flex items-center gap-2 py-3 text-ui text-foreground/55">
         <Loader2 className="size-4 animate-spin" /> 正在读取连接…
       </p>
     );
@@ -46,20 +46,20 @@ export function IntegrationsPanel() {
   return (
     <div className="space-y-3">
       {rows.length === 0 ? (
-        <RowCard className="px-4 py-3 text-[13px] text-foreground/55">暂无已连接的集成。</RowCard>
+        <RowCard className="px-4 py-3 text-ui text-foreground/55">暂无已连接的集成。</RowCard>
       ) : (
         rows.map((row) => (
           <RowCard key={row.id} className="flex items-center justify-between px-4 py-3">
             <div className="flex min-w-0 items-center gap-2.5">
               <Cable className="size-4 shrink-0 text-foreground/45" />
               <div className="min-w-0">
-                <div className="truncate text-[13px] font-medium">{row.name}</div>
-                <div className="mt-0.5 truncate text-[12px] text-foreground/55">
+                <div className="truncate text-ui font-medium">{row.name}</div>
+                <div className="mt-0.5 truncate text-meta text-foreground/55">
                   {row.kind === 'mcp' ? 'MCP' : 'API'} · {row.scope} · {row.permission}
                 </div>
               </div>
             </div>
-            <span className="shrink-0 text-[12px] text-foreground/45">
+            <span className="shrink-0 text-meta text-foreground/45">
               {row.hasToken ? '已授权' : '未授权'}
             </span>
           </RowCard>
@@ -67,7 +67,7 @@ export function IntegrationsPanel() {
       )}
       <Link
         href="/connections"
-        className="inline-block text-[13px] font-medium text-(--craft-accent) hover:underline"
+        className="inline-block text-ui font-medium text-(--craft-accent) hover:underline"
       >
         打开接入中心
       </Link>

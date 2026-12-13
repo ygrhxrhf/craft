@@ -66,7 +66,7 @@ export function DocumentActionsMenu(props: DocumentActionsMenuProps) {
       >
         {viewOpen ? (
           <>
-            <div className="flex items-center justify-between px-2 py-1 text-[12px] text-muted-foreground">
+            <div className="flex items-center justify-between px-2 py-1 text-meta text-muted-foreground">
               <span>视图</span>
               <button
                 type="button"

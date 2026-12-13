@@ -41,7 +41,7 @@ describe('the collection row geometry (G483)', () => {
 
 describe('the collection boolean cell (G455)', () => {
   it('is the official 39×24 rounded switch, not a 16px check box', () => {
-    expect(cell).toContain('h-6 w-[39px] rounded-[12px]');
+    expect(cell).toContain('h-6 w-[39px] rounded-lg');
     expect(cell).toContain('bg-[var(--accent-500)]');
     expect(cell).toContain('duration-300');
     expect(cell).toContain("value ? 'left-[18px]' : 'left-[3px]'");

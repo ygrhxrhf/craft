@@ -187,7 +187,7 @@ export function NotificationBell() {
       >
         <Bell className="size-4" />
         {unreadCount > 0 && (
-          <span className="absolute -right-0.5 -top-0.5 min-w-4 rounded-full bg-(--craft-accent) px-1 text-center text-[10px] font-medium leading-4 text-white">
+          <span className="absolute -right-0.5 -top-0.5 min-w-4 rounded-full bg-(--craft-accent) px-1 text-center text-caption font-medium leading-4 text-white">
             {unreadCount}
           </span>
         )}
@@ -204,7 +204,7 @@ export function NotificationBell() {
               aria-pressed={view === 'open'}
               onClick={() => setView('open')}
               className={cn(
-                'rounded px-2 py-0.5 text-[12px]',
+                'rounded px-2 py-0.5 text-meta',
                 view === 'open' ? 'bg-foreground/8 text-foreground' : 'text-muted-foreground',
               )}
             >
@@ -215,7 +215,7 @@ export function NotificationBell() {
               aria-pressed={view === 'resolved'}
               onClick={() => setView('resolved')}
               className={cn(
-                'rounded px-2 py-0.5 text-[12px]',
+                'rounded px-2 py-0.5 text-meta',
                 view === 'resolved' ? 'bg-foreground/8 text-foreground' : 'text-muted-foreground',
               )}
             >
@@ -228,7 +228,7 @@ export function NotificationBell() {
                 type="button"
                 onClick={markAllRead}
                 disabled={isPending}
-                className="text-[12px] text-(--craft-accent)"
+                className="text-meta text-(--craft-accent)"
               >
                 全部标为已读
               </button>
@@ -268,14 +268,14 @@ export function NotificationBell() {
                         type="button"
                         onClick={() => openTarget(item)}
                         disabled={!item.documentId}
-                        className="block max-w-full truncate text-left text-[13px] disabled:cursor-default"
+                        className="block max-w-full truncate text-left text-ui disabled:cursor-default"
                       >
                         {/* G76: a title is not plain text — the author and document runs carry
                             `<username>`/`<highlight>` tags, so it goes through the same embedded-tag
                             renderer the i18n copy uses instead of leaking the tags as raw text. */}
                         <RichText value={item.title} />
                       </button>
-                      <p className="text-[11px] text-muted-foreground">{formatReminder(item.remindAt)}</p>
+                      <p className="text-[var(--ui-xs-500-size)] text-muted-foreground">{formatReminder(item.remindAt)}</p>
                     </div>
                   </div>
                   <div className="flex shrink-0 items-center gap-2">
@@ -285,7 +285,7 @@ export function NotificationBell() {
                           type="button"
                           onClick={() => toggleRead(item.id, item.readAt === null)}
                           disabled={isPending}
-                          className="text-[12px] text-muted-foreground"
+                          className="text-meta text-muted-foreground"
                         >
                           {item.readAt ? '标为未读' : '标为已读'}
                         </button>
@@ -293,13 +293,13 @@ export function NotificationBell() {
                           type="button"
                           onClick={() => void remove(item.id)}
                           disabled={isPending}
-                          className="text-[12px] text-(--craft-accent)"
+                          className="text-meta text-(--craft-accent)"
                         >
                           删除
                         </button>
                       </>
                     ) : (
-                      <span className="text-[12px] text-muted-foreground">已解决</span>
+                      <span className="text-meta text-muted-foreground">已解决</span>
                     )}
                   </div>
                 </li>
@@ -307,7 +307,7 @@ export function NotificationBell() {
             </ul>
           )}
           {error && (
-            <p role="status" className="px-2 pt-1 text-[11px] text-destructive">
+            <p role="status" className="px-2 pt-1 text-[var(--ui-xs-500-size)] text-destructive">
               {error}
             </p>
           )}

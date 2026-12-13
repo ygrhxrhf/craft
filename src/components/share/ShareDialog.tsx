@@ -647,7 +647,7 @@ export function ShareDialog({ documentId, open, onClose }: ShareDialogProps) {
             </Button>
           </div>
           {inviteError && (
-            <p role="alert" className="mb-3 text-[11px] text-destructive">
+            <p role="alert" className="mb-3 text-[var(--ui-xs-500-size)] text-destructive">
               {inviteError}
             </p>
           )}
@@ -692,7 +692,7 @@ export function ShareDialog({ documentId, open, onClose }: ShareDialogProps) {
                           {request.name || request.email}
                         </span>
                         {/* G75：同一队列里区分「想要查看」与「想要编辑」。 */}
-                        <span className="shrink-0 rounded bg-foreground/8 px-1.5 py-0.5 text-[10px] text-foreground/55">
+                        <span className="shrink-0 rounded bg-foreground/8 px-1.5 py-0.5 text-caption text-foreground/55">
                           {request.kind === 'view' ? VIEW_REQUEST_LABEL : EDIT_REQUEST_LABEL}
                         </span>
                         <Button

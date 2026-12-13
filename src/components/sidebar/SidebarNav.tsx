@@ -173,7 +173,7 @@ export function SidebarNav() {
             data-testid="sidebar-view-group"
             className="flex flex-col"
           >
-            <div className="px-2 py-1 text-[11px] font-medium text-foreground/45">
+            <div className="px-2 py-1 text-[var(--ui-xs-500-size)] font-medium text-foreground/45">
               {SHOW_GROUP_TITLE}
             </div>
             {VIEW_SWITCH_ITEMS.map((item) => (
@@ -182,7 +182,7 @@ export function SidebarNav() {
                 type="button"
                 data-testid={`sidebar-view-${item.id}`}
                 onClick={() => chooseView(item.view)}
-                className="flex min-h-8 items-center gap-2 rounded-md px-2 text-left text-[13px] hover:bg-foreground/4"
+                className="flex min-h-8 items-center gap-2 rounded-md px-2 text-left text-ui hover:bg-foreground/4"
               >
                 <span className="min-w-0 flex-1 truncate">{item.label}</span>
                 {/* 选中态＝内容槽里多一枚图标（rightContent），不是行上的 class。 */}
@@ -200,7 +200,7 @@ export function SidebarNav() {
                   setViewMenuOpen(false);
                   setCustomizing(true);
                 }}
-                className="flex min-h-8 w-full items-center rounded-md px-2 text-left text-[13px] hover:bg-foreground/4"
+                className="flex min-h-8 w-full items-center rounded-md px-2 text-left text-ui hover:bg-foreground/4"
               >
                 {CUSTOMIZE_SIDEBAR_LABEL}
               </button>

@@ -90,7 +90,7 @@ export function FolderTree() {
 
   if (rootFolders.length === 0) {
     return (
-      <div className="px-3 py-2 text-[13px] text-muted-foreground">
+      <div className="px-3 py-2 text-ui text-muted-foreground">
         暂无文件夹
       </div>
     );

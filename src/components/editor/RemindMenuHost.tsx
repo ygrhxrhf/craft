@@ -60,7 +60,7 @@ export function RemindMenuHost({ editor }: { editor: Editor }) {
               type="button"
               disabled={!enabled}
               onClick={() => pick(preset.id as RemindPresetId)}
-              className="flex w-full items-center rounded-md px-2 py-1.5 text-left text-[13px] transition-colors hover:bg-foreground/4 disabled:opacity-40"
+              className="flex w-full items-center rounded-md px-2 py-1.5 text-left text-ui transition-colors hover:bg-foreground/4 disabled:opacity-40"
             >
               {preset.label}
             </button>

@@ -28,7 +28,7 @@ export default async function FavoritesPage() {
         ) : (
           // G22/G33/G1655：craft 空态是 1120×72、radius 10、bg rgba(26,28,30,.03)、无虚线边框，
           // 只有一句 13/15.6/α0.55 的文案（官方 DOM 里 `browse-empty-state` 没有图标）。
-          <div className="flex min-h-[72px] flex-col items-center justify-center rounded-[10px] bg-foreground/[0.03] px-4 text-center">
+          <div className="flex min-h-[72px] flex-col items-center justify-center rounded-lg bg-foreground/[0.03] px-4 text-center">
             <p className="text-ui leading-[15.6px] text-foreground/55">{STARRED_EMPTY}</p>
           </div>
         )}

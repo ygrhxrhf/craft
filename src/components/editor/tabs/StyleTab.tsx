@@ -43,6 +43,7 @@ import {
   washiTapes,
 } from '../themes/page-style';
 import type { PageStyle } from '../themes/page-style';
+import { OnUpdateData } from '@/components/editor/types';
 import { SearchableSelect } from '../extensions/searchable-select';
 import { defer } from '@/lib/react/defer';
 
@@ -58,18 +59,7 @@ interface StyleTabProps {
   coverFrame: { x: number; y: number; scale: number };
   width: string | null;
   pageStyle: PageStyle;
-  onUpdate: (data: {
-    title?: string;
-    icon?: string | null;
-    coverImage?: string | null;
-    coverType?: string | null;
-    coverImages?: string[];
-    coverShuffle?: boolean;
-    coverFrame?: { x: number; y: number; scale: number };
-    coverCropMask?: string | null;
-    width?: string | null;
-    pageStylePatch?: Partial<PageStyle>;
-  }) => void;
+  onUpdate: (data: OnUpdateData) => void;
 }
 
 const bgColors = [
@@ -230,7 +220,7 @@ export function StyleTab({
                         )}
                       </button>
                       <div className="flex items-center gap-0.5">
-                        <span className="w-9 truncate text-[10px] text-foreground/60" title={row.name}>
+                        <span className="w-9 truncate text-caption text-foreground/60" title={row.name}>
                           {row.name}
                         </span>
                         <DropdownMenu>
@@ -273,7 +263,7 @@ export function StyleTab({
                   >
                     {preset.slice(0, 2)}
                   </button>
-                  <span className="w-9 truncate text-center text-[10px] text-foreground/60">{preset}</span>
+                  <span className="w-9 truncate text-center text-caption text-foreground/60">{preset}</span>
                 </div>
               ))}
             </div>

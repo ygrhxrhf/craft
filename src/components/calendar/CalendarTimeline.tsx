@@ -179,10 +179,10 @@ function Section({
       className={cn(
         'group flex min-h-[69px] flex-col gap-3 p-3 md:flex-row md:items-stretch md:gap-4',
         isToday
-          ? 'rounded-[20px] border border-border bg-background md:border-0 md:inset-ring-1 md:inset-ring-foreground/4 md:min-h-[105px] md:p-2'
+          ? 'rounded-2xl border border-border bg-background md:border-0 md:inset-ring-1 md:inset-ring-foreground/4 md:min-h-[105px] md:p-2'
           : isDay
-            ? 'rounded-[20px] md:min-h-[89px] md:px-2 md:py-0'
-            : 'rounded-[20px] md:min-h-[69px] md:p-2'
+            ? 'rounded-2xl md:min-h-[89px] md:px-2 md:py-0'
+            : 'rounded-2xl md:min-h-[69px] md:p-2'
       )}
     >
       <SectionHeading section={section} isToday={isToday} />
@@ -258,7 +258,7 @@ function Section({
             type="button"
             onClick={onToggleForm}
             aria-expanded={formOpen}
-            className="flex h-7 items-center gap-1.5 rounded-[13px] bg-craft-accent/12 px-2 text-[13px] font-medium text-craft-accent"
+            className="flex h-7 items-center gap-1.5 rounded-[13px] bg-craft-accent/12 px-2 text-ui font-medium text-craft-accent"
           >
             <Plus className="size-4" />
             {ADD_TASK}
@@ -266,7 +266,7 @@ function Section({
           <button
             type="button"
             onClick={onCreateNote}
-            className="flex h-7 items-center gap-1.5 rounded-[13px] bg-craft-accent/12 px-2 text-[13px] font-medium text-craft-accent"
+            className="flex h-7 items-center gap-1.5 rounded-[13px] bg-craft-accent/12 px-2 text-ui font-medium text-craft-accent"
           >
             <CheckSquare className="size-4" />
             {CREATE_DAILY_NOTE}
@@ -304,7 +304,7 @@ function SectionHeading({
             </span>
             <span
               className={cn(
-                'text-[15px] font-semibold leading-[18px]',
+                'text-body font-semibold leading-[18px]',
                 isToday ? 'md:text-craft-accent' : 'text-foreground/85 md:text-foreground/55'
               )}
             >
@@ -315,7 +315,7 @@ function SectionHeading({
         <span aria-hidden className="text-muted-foreground md:hidden">
           •
         </span>
-        <span className="text-[13px] font-medium leading-4 text-muted-foreground md:text-foreground/25">
+        <span className="text-ui font-medium leading-4 text-muted-foreground md:text-foreground/25">
           {section.weekday}
         </span>
       </h2>

@@ -84,7 +84,7 @@ export function HelpMenu() {
               key={entry.id}
               aria-label={SYNC_STATUS_LABEL}
               title={SYNC_STATUS_LABEL}
-              className="px-2 py-1.5 text-[13px] text-muted-foreground select-none"
+              className="px-2 py-1.5 text-ui text-muted-foreground select-none"
             >
               {syncStatusText(status)}
             </div>

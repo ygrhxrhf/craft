@@ -35,7 +35,7 @@ export function SummaryCell({
       </span>
       <select
         aria-label="汇总方式"
-        className="max-w-[84px] cursor-pointer truncate rounded border border-transparent bg-transparent text-[11px] text-muted-foreground/80 hover:border-border"
+        className="max-w-[84px] cursor-pointer truncate rounded border border-transparent bg-transparent text-[var(--ui-xs-500-size)] text-muted-foreground/80 hover:border-border"
         value={current ?? ''}
         onChange={(event) => {
           const value = event.target.value;

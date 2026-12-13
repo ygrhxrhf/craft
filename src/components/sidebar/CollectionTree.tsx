@@ -24,7 +24,7 @@ export function CollectionTree() {
   const collections = snapshot.collections as Collection[];
 
   if (collections.length === 0) {
-    return <div className="px-3 py-2 text-[13px] text-muted-foreground">暂无集合</div>;
+    return <div className="px-3 py-2 text-ui text-muted-foreground">暂无集合</div>;
   }
 
   return (
@@ -36,7 +36,7 @@ export function CollectionTree() {
             key={collection.id}
             href={`/collections/${collection.id}`}
             className={cn(
-              'flex items-center gap-2 rounded-md px-3 py-1.5 text-[13px] transition-colors hover:bg-sidebar-hover',
+              'flex items-center gap-2 rounded-md px-3 py-1.5 text-ui transition-colors hover:bg-sidebar-hover',
               isActive && 'bg-sidebar-active text-sidebar-fg font-medium'
             )}
           >

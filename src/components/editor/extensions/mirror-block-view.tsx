@@ -75,7 +75,7 @@ export function MirrorBlockView({ node, editor, selected, updateAttributes }: No
           selected ? 'border-primary/60' : 'border-border',
         ].join(' ')}
       >
-        <div className="mb-1.5 flex items-center gap-1.5 text-[11px] text-muted-foreground">
+        <div className="mb-1.5 flex items-center gap-1.5 text-[var(--ui-xs-500-size)] text-muted-foreground">
           <Copy className="size-3 shrink-0" />
           <Link
             href={`/documents/${sourceDocumentId ?? ''}`}
@@ -93,9 +93,9 @@ export function MirrorBlockView({ node, editor, selected, updateAttributes }: No
           </button>
         </div>
 
-        {state.kind === 'loading' && <p className="text-[13px] text-muted-foreground">载入中…</p>}
+        {state.kind === 'loading' && <p className="text-ui text-muted-foreground">载入中…</p>}
         {state.kind === 'unavailable' && (
-          <p className="text-[13px] text-muted-foreground">{state.message}</p>
+          <p className="text-ui text-muted-foreground">{state.message}</p>
         )}
         {state.kind === 'ready' && (
           <div className="mirror-block-body" dangerouslySetInnerHTML={{ __html: state.html }} />
@@ -144,7 +144,7 @@ function MirrorSourcePicker({ onPick }: { onPick: (attributes: PickedSource) => 
       className="my-1.5 rounded-lg border border-dashed border-border bg-muted/20 p-2.5"
       data-mirror-picker
     >
-      <p className="mb-1.5 flex items-center gap-1.5 text-[11px] text-muted-foreground">
+      <p className="mb-1.5 flex items-center gap-1.5 text-[var(--ui-xs-500-size)] text-muted-foreground">
         <Copy className="size-3" />
         选择要镜像的块
       </p>
@@ -156,12 +156,12 @@ function MirrorSourcePicker({ onPick }: { onPick: (attributes: PickedSource) => 
           onKeyUp={(event) => event.stopPropagation()}
           placeholder="搜索其他文档里的段落…"
           aria-label="搜索要镜像的块"
-          className="w-full rounded-md border border-border bg-background px-2 py-1 text-[13px] outline-none focus:border-primary/60"
+          className="w-full rounded-md border border-border bg-background px-2 py-1 text-ui outline-none focus:border-primary/60"
         />
       </ClipboardBoundary>
-      {loading && <p className="mt-1.5 text-[12px] text-muted-foreground">搜索中…</p>}
+      {loading && <p className="mt-1.5 text-meta text-muted-foreground">搜索中…</p>}
       {!loading && query.trim() && hits.length === 0 && (
-        <p className="mt-1.5 text-[12px] text-muted-foreground">没有匹配的块</p>
+        <p className="mt-1.5 text-meta text-muted-foreground">没有匹配的块</p>
       )}
       {hits.length > 0 && (
         <ul className="mt-1.5 space-y-0.5">
@@ -177,12 +177,12 @@ function MirrorSourcePicker({ onPick }: { onPick: (attributes: PickedSource) => 
                     title: hit.text,
                   })
                 }
-                className="flex w-full items-center gap-2 rounded-md px-2 py-1 text-left text-[13px] transition-colors hover:bg-muted"
+                className="flex w-full items-center gap-2 rounded-md px-2 py-1 text-left text-ui transition-colors hover:bg-muted"
               >
                 <Pilcrow className="size-3.5 shrink-0 text-muted-foreground" />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate">{hit.text}</span>
-                  <span className="block truncate text-[11px] text-muted-foreground">
+                  <span className="block truncate text-[var(--ui-xs-500-size)] text-muted-foreground">
                     {hit.documentTitle}
                   </span>
                 </span>

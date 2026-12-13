@@ -32,7 +32,7 @@ function chromeBadge(): HTMLElement {
   badge.setAttribute('contenteditable', 'false');
   badge.setAttribute('aria-hidden', 'true');
   badge.className =
-    'pointer-events-none ml-1 inline-flex select-none items-center rounded-sm border border-current px-1 align-middle text-[10px] leading-4 text-(--craft-accent) opacity-70';
+    'pointer-events-none ml-1 inline-flex select-none items-center rounded-sm border border-current px-1 align-middle text-caption leading-4 text-(--craft-accent) opacity-70';
   badge.textContent = '已选择';
   return badge;
 }

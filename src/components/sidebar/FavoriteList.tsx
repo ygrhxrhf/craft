@@ -30,9 +30,9 @@ export function FavoriteList() {
   return (
     <SidebarSection title="收藏">
       {rows === null ? (
-        <p className="px-1.5 py-1 text-[12px] leading-4 text-sidebar-foreground/45">加载中…</p>
+        <p className="px-1.5 py-1 text-meta leading-4 text-sidebar-foreground/45">加载中…</p>
       ) : rows.length === 0 ? (
-        <p className="px-1.5 py-1 text-[12px] leading-4 text-sidebar-foreground/45">收藏文档以便快速访问</p>
+        <p className="px-1.5 py-1 text-meta leading-4 text-sidebar-foreground/45">收藏文档以便快速访问</p>
       ) : (
         rows.map((doc) => (
           <Link
@@ -41,7 +41,7 @@ export function FavoriteList() {
             className="flex h-8 items-center gap-2.5 rounded-md px-1.5 text-[length:13px] leading-4 text-sidebar-foreground/85 transition-colors hover:bg-sidebar-hover hover:text-sidebar-foreground"
           >
             {doc.icon ? (
-              <span className="w-5 shrink-0 text-center text-[15px] leading-none">{doc.icon}</span>
+              <span className="w-5 shrink-0 text-center text-body leading-none">{doc.icon}</span>
             ) : doc.title ? (
               <File className="size-5 shrink-0 text-foreground/45" />
             ) : (

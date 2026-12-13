@@ -66,7 +66,7 @@ export function EditorHeader({
               {icon || '📄'}
             </span>
             {/* G26：craft 文档标题 23/700/28/ls−0.3、色 rgb(31,34,37)、Inter 无衬线；此前是 serif+italic。 */}
-            <h1 className="flex-1 text-[23px] font-bold leading-7 tracking-[-0.3px] text-foreground break-words">
+            <h1 className="flex-1 text-doctitle font-bold leading-7 tracking-[-0.3px] text-foreground break-words">
               {title || untitledFor('topBar')}
             </h1>
           </>
@@ -97,7 +97,7 @@ export function EditorHeader({
           value={draftTitle ?? ''}
           onChange={(e) => setDraftTitle(e.target.value)}
           placeholder="页面标题"
-          className="flex-1 bg-transparent text-[23px] font-bold leading-7 tracking-[-0.3px] outline-none placeholder:text-muted-foreground/50"
+          className="flex-1 bg-transparent text-doctitle font-bold leading-7 tracking-[-0.3px] outline-none placeholder:text-muted-foreground/50"
         />
           </>
         )}

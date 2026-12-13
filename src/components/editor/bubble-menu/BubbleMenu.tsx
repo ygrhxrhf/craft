@@ -55,7 +55,7 @@ export function EditorBubbleMenu({ editor }: EditorBubbleMenuProps) {
         from !== to && !editor.isActive('table') && !useAiBubbleStore.getState().isOpen
       }
     >
-      <div className="flex min-h-9 items-center gap-0.5 rounded-md bg-[rgb(250,250,250)] p-1 shadow-md transition-colors duration-150 ease-craft dark:bg-[#242424]">
+      <div className="flex min-h-9 items-center gap-0.5 rounded-md bg-editor-bg p-1 shadow-md transition-colors duration-150 ease-craft">
         <BubbleMenuButton
           label="加粗"
           active={editor.isActive('bold')}

@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { waitForSaved, waitForTitlePersisted } from './helpers/wait-for-persist';
 
 const email = 'craft-test@example.com';
 const password = 'test1234';
@@ -22,12 +23,10 @@ test('收藏 writes through the offline kernel and reads back on the favorites v
   await page.getByRole('button', { name: '新建文档' }).first().click();
   await page.waitForURL(/\/documents\//);
   await page.locator('input[placeholder="页面标题"]').fill(title);
-  await page.waitForTimeout(1_500);
-  await page.keyboard.press('Control+s');
-  await expect(page.getByText('所有更改已保存')).toBeVisible({ timeout: 20_000 });
-
-  // The tree refetches on navigation, so reload to get the row.
+  // ⌘S 已撤（G69）：等 header 500ms 去抖 + sync-core 2s 去抖 flush 落地。
+  await waitForSaved(page);
   await page.goto('/documents');
+  await waitForTitlePersisted(page.request, title);
   const row = sidebar.getByText(title, { exact: true }).first();
   await expect(row).toBeVisible({ timeout: 20_000 });
 

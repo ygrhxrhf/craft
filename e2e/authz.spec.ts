@@ -124,7 +124,8 @@ test('the owner can grant read-only access from the info panel', async ({ browse
   const marker = `协作者只读 ${Date.now()}`;
   await ownerPage.locator('[contenteditable="true"]').first().click();
   await ownerPage.keyboard.type(marker, { delay: 8 });
-  await ownerPage.keyboard.press('Control+s');
+  // ⌘S 已撤（G69）：等编辑器 2s 去抖 flush 落地，再断言访问控制。
+  await ownerPage.waitForTimeout(2_600);
   await expect(ownerPage.getByText('所有更改已保存')).toBeVisible({ timeout: 20_000 });
 
   const intruderCtx = await newContext(browser);

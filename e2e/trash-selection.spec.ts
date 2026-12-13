@@ -19,9 +19,8 @@ test('trash selection deletes only the checked documents', async ({ page }) => {
   await page.waitForURL(/\/documents\//);
 
   await page.locator('input[placeholder="页面标题"]').fill(title);
-  // The header debounces the title write, and a reload would abort it in flight.
-  await page.waitForTimeout(1_500);
-  await page.keyboard.press('Control+s');
+  // ⌘S 已撤（G69）：等 header 500ms 去抖 + sync-core 2s 去抖 flush 落地。
+  await page.waitForTimeout(2_600);
   await expect(page.getByText('所有更改已保存')).toBeVisible({ timeout: 20_000 });
 
   const sidebar = page.locator('aside');

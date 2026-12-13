@@ -14,6 +14,8 @@ import { confirmDialog } from '@/lib/dialog/show';
 import { RichText } from '@/components/ui/rich-text';
 import { cn } from 'cn';
 import type { InboxRow } from '@/lib/notification/inbox';
+import { isNotificationMessage } from '@/lib/notification/channel';
+import { acquireEventSource } from '@/lib/sync-core/shared-event-source';
 import { createReadPerRevision } from '@/lib/read-per-revision';
 import { reminderInstant } from '@/lib/notification/task-reminders';
 import { getSyncManager } from '@/lib/sync-core';
@@ -57,13 +59,23 @@ export function NotificationBell() {
     if (table === 'notification') setRevision((n) => n + 1);
   }), []);
 
-  // G42: the dedicated notification channel. The shared events stream already
-  // wakes the sync manager; this one refreshes the bell even when the poller's
-  // batch only carries notification rows.
+  // G42: the dedicated notification channel used to be its own EventSource; two
+  // SSE connections per tab filled HTTP/1.1's 6-connections-per-host budget with
+  // three tabs open, wedging all navigation. The bell now rides the shared events
+  // stream (the events route already forwards notification batches) and filters
+  // client-side, so one connection per tab serves both subscribers.
   useEffect(() => {
     if (typeof EventSource === 'undefined') return;
-    const stream = new EventSource('/api/v1/notifications/stream');
-    stream.onmessage = () => setRevision((n) => n + 1);
+    const stream = acquireEventSource('/api/v1/events');
+    stream.onmessage = (ev) => {
+      try {
+        const msg = JSON.parse(ev.data) as { tables?: unknown };
+        if (!isNotificationMessage(msg)) return;
+      } catch {
+        return; // 心跳/坏帧忽略
+      }
+      setRevision((n) => n + 1);
+    };
     return () => stream.close();
   }, []);
 

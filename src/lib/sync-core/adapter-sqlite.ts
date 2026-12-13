@@ -13,6 +13,8 @@ export type SqliteSyncStore = SyncStore & {
 };
 
 export function createSqliteStore(dbPath?: string): SqliteSyncStore {
+  // 一次会话只喊一遍告警。
+  let warnedFallback = false;
   let db: any = null;
   let memFallback: SyncStore | null = null;
   // G1517：这一列契约跑的是**哪一支**要能被问出来。名目上写着 sqlite、实际跑的是内存回退
@@ -57,6 +59,15 @@ export function createSqliteStore(dbPath?: string): SqliteSyncStore {
       memFallback = createMemoryStore();
       await memFallback.init();
       backendKind = 'memory-fallback';
+      // 退化绝不能静默：桌面端离线写入从此不跨重启（内存库），用户一侧看不出差别。
+      // CI 也确实装不起来原生模块，所以这里只喊话、不抛错，把判定权留给 kind()。
+      if (!warnedFallback) {
+        warnedFallback = true;
+        console.warn(
+          '[crafty] better-sqlite3 不可用，离线本地库退化为内存实现：未同步的数据在关闭应用后会丢。' +
+            '桌面安装时请带上原生模块（npm i better-sqlite3 并重打包），浏览端不受影响（走 IndexedDB）。',
+        );
+      }
     }
   }
 

@@ -8,6 +8,7 @@ const hasDb = Boolean(process.env.DATABASE_URL);
 
 describe.skipIf(!hasDb)('collab room persistence', () => {
   let documentId;
+  let probeUserId;
 
   beforeAll(async () => {
     const fs = await import('node:fs');
@@ -17,23 +18,28 @@ describe.skipIf(!hasDb)('collab room persistence', () => {
       fs.readFileSync(path.resolve('src/prisma/contract.json'), 'utf8'),
     );
     const db = await mod.default({ contractJson, url: process.env.DATABASE_URL });
-    // CI 的库是干净的：这里自备一行用户，别依赖有人先跑过种子脚本。
-    const email = 'craft-test@example.com';
-    const existing = await db.orm.public.User.first({ email });
-    const user =
-      existing ??
-      (await db.orm.public.User.create({
-        id: crypto.randomUUID(),
-        email,
-        password: 'ci-only-placeholder',
-        name: 'Craft Test',
-      }));
+    // 探针用户独立成行，并在 afterAll 里随手清掉：e2e 全体用 `craft-test@example.com`
+    // 登录，这行以前往那个账号写占位密码，本机跑过一次单测后 12 个 e2e 全灭。
+    const email = 'craft-persist-probe@example.test';
+    const stale = await db.orm.public.User.first({ email });
+    if (stale) {
+      await db.orm.public.Document.where({ userId: stale.id }).delete();
+      await db.orm.public.User.where({ id: stale.id }).delete();
+    }
+    const user = await db.orm.public.User.create({
+      id: crypto.randomUUID(),
+      email,
+      // 仅占位；该行不会拿来登录，afterAll 之后就不存在。
+      password: 'not-a-login-account',
+      name: 'Persist Probe',
+    });
     const doc = await db.orm.public.Document.create({
       id: crypto.randomUUID(),
       title: 'persistence probe',
       userId: user.id,
     });
     documentId = doc.id;
+    probeUserId = user.id;
   });
 
   afterAll(async () => {
@@ -45,6 +51,7 @@ describe.skipIf(!hasDb)('collab room persistence', () => {
     );
     const db = await mod.default({ contractJson, url: process.env.DATABASE_URL });
     await db.orm.public.Document.where({ id: documentId }).delete();
+    await db.orm.public.User.where({ id: probeUserId }).delete();
   });
 
   it('accepts only uuid room names', () => {

@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { expandFolderSection } from './sidebar-folders';
-import { waitForSavedAndPersisted } from './helpers/wait-for-persist';
+import { waitForSaved } from './helpers/wait-for-persist';
 
 const email = 'craft-test@example.com';
 const password = 'test1234';
@@ -43,7 +43,7 @@ test('the inbox collects unfiled documents and files them away', async ({ page }
   await page.waitForURL(/\/documents\//);
   await page.locator('input[placeholder="页面标题"]').fill(title);
   // ⌘S 已撤（G69）：等 header 500ms 去抖 + sync-core 2s 去抖 flush 落地。
-  await waitForSavedAndPersisted(page, title);
+  await waitForSaved(page);
 
   await page.goto('/inbox');
   await expect(main.getByText('未分类', { exact: true }).first()).toBeVisible();

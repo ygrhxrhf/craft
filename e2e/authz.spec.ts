@@ -1,7 +1,7 @@
 import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test';
 import { INTRO_SEEN_KEY, INTRO_VERSIONS } from '../src/lib/onboarding/versioned-intro';
 import { openEditorPanel } from './editor-panel';
-import { waitForContentPersisted } from './helpers/wait-for-persist';
+import { waitForSaved, waitForContentPersisted } from './helpers/wait-for-persist';
 
 /**
  * G305：版本更新轮播挂在全局 Providers 上，z-60 的遮罩会盖住登录按钮。`playwright.config`
@@ -126,7 +126,8 @@ test('the owner can grant read-only access from the info panel', async ({ browse
   await ownerPage.locator('[contenteditable="true"]').first().click();
   await ownerPage.keyboard.type(marker, { delay: 8 });
   // ⌘S 已撤（G69）：等编辑器 2s 去抖 flush 落地，再断言访问控制。
-  await waitForContentPersisted(ownerPage, marker);
+  await waitForSaved(ownerPage);
+  await waitForContentPersisted(ownerPage.request, documentId, marker);
   await expect(ownerPage.getByText('所有更改已保存')).toBeVisible({ timeout: 20_000 });
 
   const intruderCtx = await newContext(browser);

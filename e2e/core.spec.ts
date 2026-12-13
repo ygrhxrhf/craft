@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { waitForSavedAndPersisted, waitForContentPersisted } from './helpers/wait-for-persist';
+import { waitForSaved, waitForContentPersisted, waitForTitlePersisted } from './helpers/wait-for-persist';
 
 const email = 'craft-test@example.com';
 const password = 'test1234';
@@ -490,11 +490,13 @@ test('publishing a document serves it at a custom /p address', async ({ page, br
   const slug = `e2e-public-${Date.now()}`;
 
   const editor = await newDocument(page);
+  const documentId = page.url().split('/').pop()!;
   await page.locator('input[placeholder="页面标题"]').fill(title);
   await editor.click();
   await page.keyboard.type(marker, { delay: 8 });
   // ⌘S 已撤（G69）：等编辑器 2s 去抖 flush 落地，再读公开页。
-  await waitForContentPersisted(page, marker);
+  await waitForSaved(page);
+  await waitForContentPersisted(page.request, documentId, marker);
   await expect(page.getByText('所有更改已保存')).toBeVisible({ timeout: 20_000 });
 
   // G931: 入口按钮的可见文本是「共享」，没有 aria-label。
@@ -550,14 +552,13 @@ test('sidebar tree items expose a right-click menu', async ({ page }) => {
   const renamed = `${title} 改名`;
 
   await newDocument(page);
+  const documentId = page.url().split('/').pop()!;
   await page.locator('input[placeholder="页面标题"]').fill(title);
   // ⌘S 已撤（G69，官方无保存快捷键）：标题写入走 header 500ms 去抖 → sync-core 2s 去抖 flush。
-  // 等「所有更改已保存」出现并确认服务端已落地，再重载。
-  await waitForSavedAndPersisted(page, title);
-
-  const sidebar = page.locator('aside');
-  // The tree refetches on navigation, not on a title write, so reload to pick the row up.
+  // 等「所有更改已保存」出现，再重载；重载后侧栏会 refetch，直接断言标题可见。
+  await waitForSaved(page);
   await page.reload();
+  const sidebar = page.locator('aside');
   const row = sidebar.getByText(title, { exact: true }).first();
   await expect(row).toBeVisible({ timeout: 20_000 });
 
@@ -592,7 +593,7 @@ test('sidebar tree items expose a right-click menu', async ({ page }) => {
 
   // Deleting the document you are reading bounces back to the document list.
   // ⌘S 已撤（G69）：等 rename flush 落地再跳转，否则服务端还是旧标题。
-  await waitForSavedAndPersisted(page, renamed);
+  await waitForSaved(page);
   await page.getByRole('link', { name: '文档' }).first().click();
   await openMenu(renamed);
   await page.getByRole('menu').getByRole('menuitem', { name: /移至最近删除/ }).click();

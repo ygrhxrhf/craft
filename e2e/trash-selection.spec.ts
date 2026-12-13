@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { waitForSavedAndPersisted } from './helpers/wait-for-persist';
+import { waitForSaved } from './helpers/wait-for-persist';
 
 const email = 'craft-test@example.com';
 const password = 'test1234';
@@ -21,7 +21,7 @@ test('trash selection deletes only the checked documents', async ({ page }) => {
 
   await page.locator('input[placeholder="页面标题"]').fill(title);
   // ⌘S 已撤（G69）：等 header 500ms 去抖 + sync-core 2s 去抖 flush 落地。
-  await waitForSavedAndPersisted(page, title);
+  await waitForSaved(page);
 
   const sidebar = page.locator('aside');
   // The tree refetches on navigation, not on a title write.

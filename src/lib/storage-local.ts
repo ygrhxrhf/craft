@@ -40,7 +40,8 @@ export function resolveUploadPath(name: string): string {
   // NAME_RE 放行 '.' 与 '..'，而 path.join(dir, '..') 会真的跳到父目录。
   // basename + 字符白名单挡不住这一种，所以最后钉一道「结果必须仍在上传目录内」。
   const full = path.join(uploadDir(), base);
-  const rel = path.relative(path.resolve(uploadDir()), path.resolve(full));
+  // turbopackIgnore: 避免动态 path.resolve 触发整项目追踪
+  const rel = path.relative(path.resolve(/*turbopackIgnore: true*/ uploadDir()), path.resolve(/*turbopackIgnore: true*/ full));
   if (rel === '' || rel.startsWith('..') || path.isAbsolute(rel)) throw new Error('非法文件名');
   return full;
 }

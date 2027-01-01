@@ -2,7 +2,8 @@
 
 import { auth } from '@/lib/auth/auth';
 import { requireUserId } from '@/lib/authz/guard';
-import { requireDocumentAccess } from '@/lib/authz/document-access';
+import { requireDocumentAccess, resolveDocumentAccess } from '@/lib/authz/document-access';
+import { roleSatisfies } from '@/lib/authz/resource';
 import { getDb } from '@/prisma/db';
 import { parseRecurrence, scheduleWithRecurrence } from '@/lib/task/recurrence';
 import { defaultReminderForRepeat, rollForwardReminder } from '@/lib/task/repeat-reminder';
@@ -19,6 +20,21 @@ import { and, or } from '@prisma/orm-postgres/orm-client';
 // 失败不阻断业务（与 updateDocument 的 emit 姿态一致）。
 const emitTasks = (db: any, userId: string, id: string) =>
   emitSyncEventSafe(db, userId, ['task'], id);
+
+/**
+ * 任务行归本人（各 action 开头已校验）不等于能改它指向的文档正文：
+ * 协作者被撤销授权后 task.userId 仍是本人，documentId 也可能被写成别人的文档。
+ * 回填正文（勾选/改名/提醒）前确认对目标文档仍有 editor 档；无权时只跳过回填、
+ * 任务行照常落库——与同步路由 `backfillTaskReminder` 同一姿态，不抛错打断任务操作。
+ */
+async function canBackfillTaskDocument(
+  task: { documentId?: string | null; blockId?: string | null },
+  userId: string,
+): Promise<boolean> {
+  if (!task.documentId || !task.blockId) return false;
+  const access = await resolveDocumentAccess(task.documentId, userId);
+  return access !== null && roleSatisfies(access.role, 'editor');
+}
 
 /**
  * G727（`⏎` 编辑）：重命名要同时改任务行与正文里那个 `taskItem` 节点——正文才是任务标题的
@@ -382,11 +398,13 @@ export async function toggleTask(id: string, timeZone?: string) {
     crypto.randomUUID(),
   );
   await db.orm.public.Task.where({ id }).update(plan.columns);
-  await syncTaskToDocument(db, task, {
-    checked: plan.columns.isCompleted,
-    cancelled: plan.columns.status === 'cancelled',
-    cancelledAt: plan.columns.cancelledAt,
-  });
+  if (await canBackfillTaskDocument(task, session.user.id)) {
+    await syncTaskToDocument(db, task, {
+      checked: plan.columns.isCompleted,
+      cancelled: plan.columns.status === 'cancelled',
+      cancelledAt: plan.columns.cancelledAt,
+    });
+  }
 
   // 下一期可能派生任务行——同一次 toggle 合并为一次广播
   if (plan.next) await db.orm.public.Task.create(plan.next);
@@ -451,11 +469,13 @@ export async function setTaskSchedule(id: string, schedule: TaskSchedule) {
    * 换了新时刻（或清掉）即开启新一次提醒，旧完成戳一并清（与编辑器设/清提醒一致）。
    * schedule/due 不回填——那两轴在同步侧有 null 保护，且编辑器快捷面板是其写入者。
    */
-  await syncTaskToDocument(
-    db,
-    task,
-    remindAt === previousRemindAt ? { remindAt } : { remindAt, reminderCompletedAt: null },
-  );
+  if (await canBackfillTaskDocument(task, userId)) {
+    await syncTaskToDocument(
+      db,
+      task,
+      remindAt === previousRemindAt ? { remindAt } : { remindAt, reminderCompletedAt: null },
+    );
+  }
   await emitTasks(db, userId, id);
 }
 
@@ -507,7 +527,7 @@ export async function renameTask(id: string, title: string) {
     title: nextTitle,
     updatedAt: new Date().toISOString(),
   });
-  if (task.documentId && task.blockId) {
+  if (task.documentId && task.blockId && (await canBackfillTaskDocument(task, session.user.id))) {
     const document = await db.orm.public.Document.first({ id: task.documentId });
     if (document && (document as any).content) {
       const content = renameTaskNode((document as any).content, task.blockId, nextTitle);

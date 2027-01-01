@@ -336,33 +336,41 @@ async function readRecentDocuments(limit: number, offset: number): Promise<Recen
 
   const docs: RecentDoc[] = [];
 
-  // Bounded at the source: the caller renders `limit` cards, and the old read materialised every
-  // live document (832 rows and their `plainText` for this account) only to sort and slice.
-  // 切页时自有侧取到 offset+limit 为止：共享文档要先并进来整体排序再切，
-  // 只在自有侧 offset 会把共享的挤错页。共享量级小（几个 grant），整份并入没问题。
-  const own = await db.orm.public.Document
-    .where({ userId: session.user.id, isDeleted: false, isArchived: false })
-    .select('id', 'title', 'icon', 'updatedAt', 'createdAt', 'plainText', 'lastViewedAt', 'folderId', 'parentId', 'isDailyNote')
-    .orderBy((m: any) => m.updatedAt.desc())
-    .limit(safeOffset + safeLimit)
-    .all();
-
-  for (const doc of own) {
-    docs.push({ ...(doc as unknown as RecentDoc), role: 'owner' });
-  }
-
-  // Documents shared with me by a collaborator grant.
+  // Documents shared with me by a collaborator grant. 先取授权数：自有侧的
+  // offset 下推量取决于它（见下）。
   const grants = await db.orm.public.DocumentMember
     .where({ userId: session.user.id })
     .all();
   const sharedIds = grants.map((grant: any) => (grant as { documentId: string }).documentId);
+
+  // 自有+共享整体排序切页，但自有侧不必每页都从头拉 offset+limit 行：
+  // 共享至多 S 篇（授权数，过滤后只会更少），合并序里自有第 r 篇的位置在
+  // [r, r+S]，故窗口 [offset, offset+limit) 内的自有文档必在自有侧
+  // [max(0, offset-S), offset+limit) 段内。只拉这一段（至多 limit+S 行）
+  // 与全部共享合并排序，再按 offset-ownOffset 切片，结果与全量合并一致；
+  // 滚动加载每页成本 O(limit+S) 而非 O(offset)。plainText 两路都不进
+  // 切页前查询，切完页再按 id 只补本页的（见函数尾）。
+  const ownOffset = Math.max(0, safeOffset - sharedIds.length);
+  const own = await db.orm.public.Document
+    .where({ userId: session.user.id, isDeleted: false, isArchived: false })
+    .select('id', 'title', 'icon', 'updatedAt', 'createdAt', 'lastViewedAt', 'folderId', 'parentId', 'isDailyNote')
+    // 与下方 JS 比较器同序（updatedAt 倒序、id 正序）：offset 下推后
+    // 同刻文档的段界必须由同一全序决定，否则两次请求间窗口会漂移。
+    .orderBy([(m: any) => m.updatedAt.desc(), (m: any) => m.id.asc()])
+    .offset(ownOffset)
+    .limit(safeOffset + safeLimit - ownOffset)
+    .all();
+
+  for (const doc of own) {
+    docs.push({ ...(doc as unknown as RecentDoc), plainText: '', role: 'owner' });
+  }
 
   if (sharedIds.length > 0) {
     // One read for every grant instead of a `.first()` per grant. The tree this sits on is small
     // (a handful of grants per account), so the `limit` stays applied to the merged list below.
     const shared = await db.orm.public.Document
       .where((m: any) => m.id.in(sharedIds))
-      .select('id', 'title', 'icon', 'updatedAt', 'createdAt', 'userId', 'isDeleted', 'isArchived', 'plainText', 'lastViewedAt', 'folderId', 'parentId', 'isDailyNote')
+      .select('id', 'title', 'icon', 'updatedAt', 'createdAt', 'userId', 'isDeleted', 'isArchived', 'lastViewedAt', 'folderId', 'parentId', 'isDailyNote')
       .all();
 
     const roleByDoc = new Map<string, string>(
@@ -370,7 +378,7 @@ async function readRecentDocuments(limit: number, offset: number): Promise<Recen
     );
     for (const doc of shared as unknown as Array<{
       id: string; title: string; icon: string | null; updatedAt: string; createdAt: string;
-      userId: string; isDeleted: boolean; isArchived: boolean; plainText: string | null; lastViewedAt: string | null;
+      userId: string; isDeleted: boolean; isArchived: boolean; lastViewedAt: string | null;
       folderId: string | null; parentId: string | null; isDailyNote: boolean;
     }>) {
       if (doc.isDeleted || doc.isArchived) continue;
@@ -381,7 +389,7 @@ async function readRecentDocuments(limit: number, offset: number): Promise<Recen
         icon: doc.icon,
         updatedAt: doc.updatedAt,
         createdAt: doc.createdAt,
-        plainText: doc.plainText ?? '',
+        plainText: '',
         lastViewedAt: doc.lastViewedAt ?? null,
         folderId: doc.folderId ?? null,
         parentId: doc.parentId ?? null,
@@ -397,7 +405,27 @@ async function readRecentDocuments(limit: number, offset: number): Promise<Recen
     if (a.updatedAt !== b.updatedAt) return a.updatedAt < b.updatedAt ? 1 : -1;
     return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
   });
-  return docs.slice(safeOffset, safeOffset + safeLimit);
+  // docs 缺自有侧 ownOffset 之前的行；窗口内元素在 docs 中的下标恰为
+  // 全局序减 ownOffset（窗口外的共享行至多占前 S 位，不会挤进窗口段，
+  // 推导见上方 ownOffset 注释）。
+  const page = docs.slice(safeOffset - ownOffset, safeOffset - ownOffset + safeLimit);
+
+  // plainText 只为本页补取：切页前两路查询都不带它，长文档正文不再整表进内存。
+  // id 全部来自已鉴权的自有/共享行，按 id 直取不扩大可见面。
+  if (page.length > 0) {
+    const texts = await db.orm.public.Document
+      .where((m: any) => m.id.in(page.map((doc) => doc.id)))
+      .select('id', 'plainText')
+      .all();
+    const textById = new Map<string, string>(
+      (texts as Array<{ id: string; plainText: string | null }>).map((row) => [
+        row.id,
+        row.plainText ?? '',
+      ]),
+    );
+    for (const doc of page) doc.plainText = textById.get(doc.id) ?? '';
+  }
+  return page;
 }
 
 export interface DocumentsPage {

@@ -144,3 +144,22 @@ describe('发布页「显示作者」接线（G38）', () => {
     expect(copy, '状态句（隐藏）不是官方逐字').toContain("'不显示作者'");
   });
 });
+
+/**
+ * 发布开关与 slug 保存的竞态：发布走 applyLocal（syncTs 取点击时刻、2s 去抖
+ * flush），slug 走服务端直写并推进 share 行 updatedAt。记录级 LWW 下 slug 先落
+ * 会把在途的 isPublished 补丁判 stale 静默丢掉——开关开着、公开页未发布。
+ * slug 直写前必须先 flush 队列，让两条通路有序。
+ */
+describe('保存自定义地址前先 flush 离线队列（发布开关竞态）', () => {
+  const dialog = read(DIALOG);
+
+  it('handleSaveSlug 在 setShareSlug 之前 await flushNow', () => {
+    const body = fnBody(dialog, 'handleSaveSlug');
+    const flushAt = body.indexOf('flushNow()');
+    const slugAt = body.indexOf('setShareSlug(');
+    expect(flushAt, 'handleSaveSlug 没有 flushNow＝在途的发布补丁会被 slug 直写判 stale 吞掉').toBeGreaterThan(-1);
+    expect(slugAt, 'handleSaveSlug 没有调用 setShareSlug').toBeGreaterThan(-1);
+    expect(flushAt, 'flushNow 必须在 setShareSlug 之前').toBeLessThan(slugAt);
+  });
+});

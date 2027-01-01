@@ -12,9 +12,14 @@ vi.mock('@/lib/authz/document-access', () => ({
     document: { id: 'd1', userId: 'u1' },
     role: 'owner',
   })),
+  resolveDocumentAccess: vi.fn(async () => ({
+    document: { id: 'd1', userId: 'u1' },
+    role: 'owner',
+  })),
 }));
 
 import { getDb } from '@/prisma/db';
+import { resolveDocumentAccess } from '@/lib/authz/document-access';
 import { getTasks, syncDocumentTasks, createTask, toggleTask, setTaskSchedule, setTasksSchedule, setTasksDeadline } from './task';
 
 type Row = Record<string, unknown>;
@@ -338,6 +343,24 @@ describe('编辑器清除提醒不被同步复活', () => {
     const log = setupDb([{ ...remindedRow, documentId: null, blockId: null, remindAt: null }]);
     await setTaskSchedule('t1', schedule('2027-01-15T09:00:00.000Z'));
     expect(log.updates[0]!.data).toMatchObject({ remindAt: '2027-01-15T09:00:00.000Z' });
+    expect((log as any).docUpdates).toEqual([]);
+  });
+
+  it('对文档已无访问权（授权被撤销）→ 任务行照常落库，但不回填 owner 正文', async () => {
+    (resolveDocumentAccess as any).mockResolvedValueOnce(null);
+    const log = setupDb([{ ...remindedRow, remindAt: null }], [docWithTask({ remindAt: null })]);
+    await setTaskSchedule('t1', schedule('2027-01-15T09:00:00.000Z'));
+    expect(log.updates[0]!.data).toMatchObject({ remindAt: '2027-01-15T09:00:00.000Z' });
+    expect((log as any).docUpdates).toEqual([]);
+  });
+
+  it('只有 viewer 档 → 同样不回填正文', async () => {
+    (resolveDocumentAccess as any).mockResolvedValueOnce({
+      document: { id: 'd1', userId: 'owner' },
+      role: 'viewer',
+    });
+    const log = setupDb([{ ...remindedRow, remindAt: null }], [docWithTask({ remindAt: null })]);
+    await setTaskSchedule('t1', schedule('2027-01-15T09:00:00.000Z'));
     expect((log as any).docUpdates).toEqual([]);
   });
 });

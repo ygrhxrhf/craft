@@ -184,6 +184,7 @@ export const LATER_KEY = 'calendar.date.later';
 
 export interface ScheduledTaskLike {
   scheduleDate?: string | null;
+  dueDate?: string | null;
   isCompleted?: boolean;
   status?: string;
 }
@@ -192,16 +193,59 @@ function isDone(task: ScheduledTaskLike): boolean {
   return task.isCompleted === true || task.status === 'done' || task.status === 'cancelled';
 }
 
-/** 过去（严格早于今天）且未完成、未取消的任务——它们不留在各自的日子里，而是收进「进行中」。 */
+/**
+ * 任务在日历上的落点日期：计划日与截止日各自成立（与月格 `tasksByCalendarDay` 同一口径）。
+ * 只认计划日时，只有截止日的任务在时间轴上整条消失；坏日期串直接丢弃，不连累另一个日期。
+ */
+function taskDates(task: ScheduledTaskLike): Date[] {
+  return [task.scheduleDate, task.dueDate]
+    .filter((day): day is string => Boolean(day))
+    .map((day) => new Date(day))
+    .filter((day) => !Number.isNaN(day.getTime()));
+}
+
+/** 任一落点日期落在节内即入节；两日期同节也只入一次（filter 本身保证不重复渲染）。 */
+export function taskInSection(section: TimelineSection, task: ScheduledTaskLike): boolean {
+  return taskDates(task).some((day) => dayInSection(section, day));
+}
+
+/**
+ * 节内任务，按「把它放进这一节的那个日期」排序——截止落点按截止日排，
+ * 不被节外的计划日带偏；两日期都在节内取较早者。
+ */
+export function tasksInSection<T extends ScheduledTaskLike>(
+  tasks: readonly T[],
+  section: TimelineSection,
+): T[] {
+  const placedAt = (task: T) =>
+    Math.min(
+      ...taskDates(task)
+        .filter((day) => dayInSection(section, day))
+        .map((day) => day.getTime()),
+    );
+  return tasks
+    .filter((task) => taskInSection(section, task))
+    .sort((a, b) => placedAt(a) - placedAt(b));
+}
+
+/**
+ * 「进行中」是过去未完成任务的**排他收容**：所有落点日期都严格早于今天、且未完成、
+ * 未取消的任务才进来。过去日节只留已完成/已取消（`pastDayKeeps`），这类任务不收进
+ * 这里就在时间轴上无处可见——只有截止日且已过期就是这一档。
+ *
+ * 排他性：任一落点在今天或未来（截止已过期但计划在未来、计划已过期但截止在未来，
+ * 或任一落点就是今天），任务已经出现在那个落点的节里，再进「进行中」就是同一条
+ * 任务在时间轴上出现两次。所以判据看**最晚**落点而非最早：全部落点都在过去才收容。
+ */
 export function ongoingTasks<T extends ScheduledTaskLike>(tasks: readonly T[], today: Date): T[] {
+  const earliest = (task: T) => Math.min(...taskDates(task).map((day) => day.getTime()));
   return tasks
     .filter((task) => {
-      if (!task.scheduleDate) return false;
-      const day = new Date(task.scheduleDate);
-      if (Number.isNaN(day.getTime())) return false;
-      return dayDiff(day, today) < 0 && !isDone(task);
+      const dates = taskDates(task);
+      if (dates.length === 0 || isDone(task)) return false;
+      return dates.every((day) => dayDiff(day, today) < 0);
     })
-    .sort((a, b) => new Date(a.scheduleDate ?? 0).getTime() - new Date(b.scheduleDate ?? 0).getTime());
+    .sort((a, b) => earliest(a) - earliest(b));
 }
 
 /** 过去的日子只放已完成/已取消（G96 的"过去段"语义）。 */

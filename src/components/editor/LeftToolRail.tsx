@@ -33,19 +33,31 @@ export function LeftToolRail({ editor }: { editor: Editor | null }) {
     null,
   );
 
+  // 面板关着时不订阅 update、也不遍历文档：此前每键都重渲染并把附件/任务/目录
+  // 三档全文档各扫一遍，长文档打字直接被这条常驻工具栏拖慢。打开面板时渲染
+  // 本身就会按当前文档现算；开着打字则防抖刷新（条目位置随编辑漂移，300ms
+  // 后对齐即可，不必每键重扫）。
   useEffect(() => {
-    if (!editor) return;
-    const onUpdate = () => bump();
+    if (!editor || !active) return;
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const onUpdate = () => {
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(() => {
+        timer = null;
+        bump();
+      }, 300);
+    };
     editor.on('update', onUpdate);
     return () => {
+      if (timer) clearTimeout(timer);
       editor.off('update', onUpdate);
     };
-  }, [editor]);
+  }, [editor, active]);
 
   const doc = editor?.state.doc;
-  const attachments = collectAttachments(doc);
-  const tasks = collectTasks(doc);
-  const toc = extractToc(doc);
+  const attachments = active === 'attachments' ? collectAttachments(doc) : [];
+  const tasks = active === 'tasks' ? collectTasks(doc) : [];
+  const toc = active === 'toc' ? extractToc(doc) : [];
 
   const jump = (pos: number) => {
     editor?.chain().focus().setTextSelection(pos + 1).scrollIntoView().run();

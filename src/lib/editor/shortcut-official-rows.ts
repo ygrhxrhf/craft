@@ -87,7 +87,7 @@ export const OFFICIAL_ROWS: readonly OfficialRow[] = [
 
   // 任务（15 行 ＋ 已完成/删除 2 别名；34 枚键帽）
   { label: '新任务', keys: ['Ctrl', 'J'], tab: 'tasks', section: 'tasks-global', bound: 'new-task' },
-  { label: '将任务标记为已完成', keys: ['Ctrl', 'Alt', 'T'], tab: 'tasks', section: 'tasks-global', bound: 'task-row', alt: { keys: ['Ctrl', '/'], bound: 'task-row' } },
+  { label: '将任务标记为已完成', keys: ['Ctrl', 'Alt', 'T'], tab: 'tasks', section: 'tasks-global', bound: 'SET_COMPLETED', alt: { keys: ['Ctrl', '/'], bound: 'SET_COMPLETED_SLASH' } },
   { label: '将任务标记为已取消', keys: ['Ctrl', 'Alt', 'Shift', 'T'], tab: 'tasks', section: 'tasks-global', bound: 'SET_CANCELLED' },
   { label: '计划任务', keys: ['Ctrl', 'Shift', 'S'], tab: 'tasks', section: 'tasks-global', bound: 'task-row' },
   { label: '安排到今天', keys: ['Ctrl', 'Alt', 'S'], tab: 'tasks', section: 'tasks-global', bound: 'task-row' },
@@ -126,10 +126,10 @@ export const OFFICIAL_ROWS: readonly OfficialRow[] = [
   { label: '页面', keys: ['Ctrl', 'Shift', 'P'], tab: 'style', section: 'style-text', bound: 'PAGE' },
   { label: '卡片', keys: ['Ctrl', 'Shift', 'L'], tab: 'style', section: 'style-text', bound: 'CARD' },
   { label: '待办列表', keys: ['Ctrl', 'Shift', '6'], tab: 'style', section: 'style-list', bound: 'TODO_LIST' },
-  { label: '将任务标记为已完成', keys: ['Ctrl', 'Alt', 'T'], tab: 'style', section: 'style-list', bound: 'task-row', alt: { keys: ['Ctrl', '/'], bound: 'task-row' } },
+  { label: '将任务标记为已完成', keys: ['Ctrl', 'Alt', 'T'], tab: 'style', section: 'style-list', bound: 'SET_COMPLETED', alt: { keys: ['Ctrl', '/'], bound: 'SET_COMPLETED_SLASH' } },
   { label: '将任务标记为已取消', keys: ['Ctrl', 'Alt', 'Shift', 'T'], tab: 'style', section: 'style-list', bound: 'SET_CANCELLED' },
   { label: '折叠列表', keys: ['Ctrl', 'Shift', '7'], tab: 'style', section: 'style-list', bound: 'TOGGLE_LIST' },
-  { label: '打开/关闭切换', keys: ['Ctrl', 'Alt', 'T'], tab: 'style', section: 'style-list', bound: 'TOGGLE_TOGGLES' },
+  { label: '打开/关闭切换', keys: ['Ctrl', 'Alt', 'F'], tab: 'style', section: 'style-list', bound: 'TOGGLE_TOGGLES' },
   { label: '无序列表', keys: ['Ctrl', 'Shift', '8'], tab: 'style', section: 'style-list', bound: 'BULLET_LIST' },
   { label: '编号列表', keys: ['Ctrl', 'Shift', '9'], tab: 'style', section: 'style-list', bound: 'NUMBERED_LIST' },
   { label: '取消列表格式', keys: ['Ctrl', 'Shift', '`'], tab: 'style', section: 'style-list', bound: 'NO_LIST' },
@@ -250,13 +250,10 @@ function altView(
   bindings: ReadonlyMap<string, KeyBinding>,
   platform: Platform,
 ): RosterAlt {
-  const unbound =
-    alt.bound === null
-      ? true
-      : OFFICIAL_WIRING.has(alt.bound)
-        ? false
-        : capParts(bindings.get(alt.bound)!, platform).length === 0;
-  return { caps: alt.keys, conjunction: '或者', unbound };
+  const boundCaps =
+    alt.bound && !OFFICIAL_WIRING.has(alt.bound) ? capParts(bindings.get(alt.bound)!, platform) : [];
+  const unbound = alt.bound === null ? true : OFFICIAL_WIRING.has(alt.bound) ? false : boundCaps.length === 0;
+  return { caps: boundCaps.length > 0 ? boundCaps : alt.keys, conjunction: '或者', unbound };
 }
 
 /** G746：`_MAC` 变体的键帽按 Mac 实绑打印（`capParts` 对 `win: null` 给空 ⇒ 该行在 Win 不出现）。 */

@@ -12,10 +12,15 @@ vi.mock('@/lib/authz/document-access', () => ({
     document: { id: 'd1', userId: 'u1' },
     role: 'owner',
   })),
+  resolveDocumentAccess: vi.fn(async () => ({
+    document: { id: 'd1', userId: 'u1' },
+    role: 'owner',
+  })),
 }));
 
 import { getDb } from '@/prisma/db';
-import { getTasks, syncDocumentTasks, createTask, toggleTask, setTasksSchedule, setTasksDeadline } from './task';
+import { resolveDocumentAccess } from '@/lib/authz/document-access';
+import { getTasks, syncDocumentTasks, createTask, toggleTask, setTaskSchedule, setTasksSchedule, setTasksDeadline } from './task';
 
 type Row = Record<string, unknown>;
 type Log = { updates: { conds: Row[]; data: Row }[]; creates: Row[] };
@@ -61,12 +66,20 @@ function taskTable(rows: Row[], log: Log) {
   };
 }
 
-function setupDb(rows: Row[]) {
+function setupDb(rows: Row[], documents: Row[] = []) {
   const log: Log = { updates: [], creates: [] };
+  const docLog: { updates: { conds: Row[]; data: Row }[] } = { updates: [] };
+  (log as any).docUpdates = docLog.updates;
   const emitCreate = vi.fn(async (_data?: Record<string, unknown>) => ({}));
   (log as any).emit = emitCreate;
   (getDb as any).mockResolvedValue({
-    orm: { public: { Task: taskTable(rows, log), SyncEvent: { create: emitCreate } } },
+    orm: {
+      public: {
+        Task: taskTable(rows, log),
+        Document: taskTable(documents, { updates: docLog.updates, creates: [] }),
+        SyncEvent: { create: emitCreate },
+      },
+    },
   });
   return log;
 }
@@ -164,7 +177,7 @@ describe('正文保存不许抹掉任务页设的日期（G1500/G357）', () => 
     isCompleted: false,
     status: 'todo',
     cancelledAt: null,
-    remindAt: null,
+    remindAt: '2026-12-31T09:00:00.000Z',
     scheduleDate: '2026-12-31T00:00:00.000Z',
     dueDate: '2026-12-31T00:00:00.000Z',
     deletedAt: null,
@@ -183,6 +196,7 @@ describe('正文保存不许抹掉任务页设的日期（G1500/G357）', () => 
     expect(log.updates).toHaveLength(1);
     expect(log.updates[0]!.data).toMatchObject({
       title: '改过的标题',
+      remindAt: '2026-12-31T09:00:00.000Z',
       scheduleDate: '2026-12-31T00:00:00.000Z',
       dueDate: '2026-12-31T00:00:00.000Z',
     });
@@ -191,12 +205,163 @@ describe('正文保存不许抹掉任务页设的日期（G1500/G357）', () => 
   it('正文带着日期 → 正文说了算（编辑器快捷面板设的那一路）', async () => {
     const log = setupDb([datedRow]);
     await syncDocumentTasks('d1', [
-      { taskId: 'b1', title: '块任务', isCompleted: false, dueDate: '2027-01-15T00:00:00.000Z' },
+      {
+        taskId: 'b1',
+        title: '块任务',
+        isCompleted: false,
+        remindAt: '2027-01-15T09:00:00.000Z',
+        dueDate: '2027-01-15T00:00:00.000Z',
+      },
     ]);
     expect(log.updates[0]!.data).toMatchObject({
+      remindAt: '2027-01-15T09:00:00.000Z',
       dueDate: '2027-01-15T00:00:00.000Z',
       scheduleDate: '2026-12-31T00:00:00.000Z',
     });
+  });
+});
+
+/**
+ * 提醒不套日期两轴的 null 保护：编辑器是 remindAt 的主写入者，清除提醒就是正文
+ * attrs 置 null——把 null 当「没设」会让 DB 旧值复活。区分落在载荷层
+ * （undefined＝没携带该字段，保护 DB；null＝正文明确无提醒，以正文为准）
+ * 与写入层（任务页设提醒回填正文 attrs，正文成为唯一真源）。
+ */
+describe('编辑器清除提醒不被同步复活', () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  const remindedRow: Row = {
+    id: 't1',
+    userId: 'u1',
+    documentId: 'd1',
+    blockId: 'b1',
+    title: '块任务',
+    isCompleted: false,
+    status: 'todo',
+    cancelledAt: null,
+    remindAt: '2026-12-31T09:00:00.000Z',
+    scheduleDate: '2026-12-31T00:00:00.000Z',
+    dueDate: '2026-12-31T00:00:00.000Z',
+    deletedAt: null,
+  };
+
+  it('正文明确清掉（remindAt: null）→ DB 提醒清掉，日期两轴仍受保护', async () => {
+    const log = setupDb([remindedRow]);
+    await syncDocumentTasks('d1', [
+      { taskId: 'b1', title: '块任务', isCompleted: false, remindAt: null },
+    ]);
+    expect(log.updates).toHaveLength(1);
+    expect(log.updates[0]!.data).toMatchObject({
+      remindAt: null,
+      scheduleDate: '2026-12-31T00:00:00.000Z',
+      dueDate: '2026-12-31T00:00:00.000Z',
+    });
+  });
+
+  it('载荷没携带 remindAt（undefined）→ 保护 DB 值，不更新', async () => {
+    const log = setupDb([remindedRow]);
+    await syncDocumentTasks('d1', [{ taskId: 'b1', title: '块任务', isCompleted: false }]);
+    expect(log.updates).toEqual([]);
+  });
+
+  it('正文与 DB 都无提醒 → 不产生无谓更新', async () => {
+    const log = setupDb([{ ...remindedRow, remindAt: null }]);
+    await syncDocumentTasks('d1', [
+      { taskId: 'b1', title: '块任务', isCompleted: false, remindAt: null },
+    ]);
+    expect(log.updates).toEqual([]);
+  });
+
+  const docWithTask = (attrs: Row): Row => ({
+    id: 'd1',
+    userId: 'u1',
+    content: {
+      type: 'doc',
+      content: [
+        {
+          type: 'taskList',
+          content: [
+            {
+              type: 'taskItem',
+              attrs: { taskId: 'b1', checked: false, ...attrs },
+              content: [{ type: 'paragraph', content: [{ type: 'text', text: '块任务' }] }],
+            },
+          ],
+        },
+      ],
+    },
+  });
+
+  const schedule = (remindAt: string | null) => ({
+    dueDate: null,
+    scheduleDate: null,
+    remindAt,
+    recurrence: null,
+    recurrenceEnd: null,
+  });
+
+  it('任务页设提醒 → 回填正文 attrs，之后无关保存带回同一值不抹掉', async () => {
+    const log = setupDb([{ ...remindedRow, remindAt: null }], [docWithTask({ remindAt: null })]);
+    await setTaskSchedule('t1', schedule('2027-01-15T09:00:00.000Z'));
+    expect(log.updates[0]!.data).toMatchObject({ remindAt: '2027-01-15T09:00:00.000Z' });
+    const docUpdates = (log as any).docUpdates as { data: Row }[];
+    expect(docUpdates).toHaveLength(1);
+    const written = JSON.stringify(docUpdates[0]!.data.content);
+    expect(written).toContain('"remindAt":"2027-01-15T09:00:00.000Z"');
+
+    // 回填之后正文带着该值保存：行上已是同一值，不产生更新（提醒不被抹掉）。
+    const after = setupDb([{ ...remindedRow, remindAt: '2027-01-15T09:00:00.000Z' }]);
+    await syncDocumentTasks('d1', [
+      { taskId: 'b1', title: '块任务', isCompleted: false, remindAt: '2027-01-15T09:00:00.000Z' },
+    ]);
+    expect(after.updates).toEqual([]);
+  });
+
+  it('任务页清提醒 → 回填正文 null 并清完成戳，正文旧值不复活', async () => {
+    const log = setupDb(
+      [remindedRow],
+      [docWithTask({ remindAt: '2026-12-31T09:00:00.000Z', reminderCompletedAt: '2026-12-31T10:00:00.000Z' })],
+    );
+    await setTaskSchedule('t1', schedule(null));
+    const docUpdates = (log as any).docUpdates as { data: Row }[];
+    expect(docUpdates).toHaveLength(1);
+    const written = JSON.stringify(docUpdates[0]!.data.content);
+    expect(written).toContain('"remindAt":null');
+    expect(written).toContain('"reminderCompletedAt":null');
+  });
+
+  it('提醒没变时改排期 → 不重写正文，也不清已解决的完成戳', async () => {
+    const log = setupDb(
+      [remindedRow],
+      [docWithTask({ remindAt: '2026-12-31T09:00:00.000Z', reminderCompletedAt: '2026-12-31T10:00:00.000Z' })],
+    );
+    await setTaskSchedule('t1', schedule('2026-12-31T09:00:00.000Z'));
+    expect((log as any).docUpdates).toEqual([]);
+  });
+
+  it('无文档的任务设提醒 → 不碰 Document 表', async () => {
+    const log = setupDb([{ ...remindedRow, documentId: null, blockId: null, remindAt: null }]);
+    await setTaskSchedule('t1', schedule('2027-01-15T09:00:00.000Z'));
+    expect(log.updates[0]!.data).toMatchObject({ remindAt: '2027-01-15T09:00:00.000Z' });
+    expect((log as any).docUpdates).toEqual([]);
+  });
+
+  it('对文档已无访问权（授权被撤销）→ 任务行照常落库，但不回填 owner 正文', async () => {
+    (resolveDocumentAccess as any).mockResolvedValueOnce(null);
+    const log = setupDb([{ ...remindedRow, remindAt: null }], [docWithTask({ remindAt: null })]);
+    await setTaskSchedule('t1', schedule('2027-01-15T09:00:00.000Z'));
+    expect(log.updates[0]!.data).toMatchObject({ remindAt: '2027-01-15T09:00:00.000Z' });
+    expect((log as any).docUpdates).toEqual([]);
+  });
+
+  it('只有 viewer 档 → 同样不回填正文', async () => {
+    (resolveDocumentAccess as any).mockResolvedValueOnce({
+      document: { id: 'd1', userId: 'owner' },
+      role: 'viewer',
+    });
+    const log = setupDb([{ ...remindedRow, remindAt: null }], [docWithTask({ remindAt: null })]);
+    await setTaskSchedule('t1', schedule('2027-01-15T09:00:00.000Z'));
+    expect((log as any).docUpdates).toEqual([]);
   });
 });
 

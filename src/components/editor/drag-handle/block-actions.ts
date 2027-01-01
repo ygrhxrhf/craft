@@ -4,7 +4,7 @@ import { TextSelection } from '@tiptap/pm/state';
 import { BLOCK_HASH_PREFIX } from '@/lib/editor/block-anchor';
 import { ANCHORABLE_TYPES } from '@/lib/search/anchors';
 import { REMIND_PRESETS, isInstantPreset, remindInstantFor, type RemindPresetId } from '@/lib/task/remind-presets';
-import { applyCancelled } from '@/lib/editor/task-status';
+import { applyCancelled, applyToggled } from '@/lib/editor/task-status';
 import { buildBlockMove, type MoveTarget } from '@/lib/editor/block-move';
 import { indentRunOf } from '@/lib/editor/indent-run';
 import { type DividerStyle } from '@/lib/editor/divider-styles';
@@ -604,6 +604,34 @@ export function toggleTaskCancelledAtSelection(
     !target.node.attrs.cancelled,
     now,
   );
+  dispatch(state.tr.setNodeMarkup(target.pos, undefined, { ...target.node.attrs, ...attrs }).scrollIntoView());
+  return true;
+}
+
+/**
+ * 键盘勾选那一路（`SET_COMPLETED` Ctrl/⌘-Alt-T 与别名 Ctrl/⌘-/）：作用在光标所在
+ * 任务行，走 `task-status.ts` 的三值循环（未勾选→完成→未勾选；已取消→未勾选）。
+ * 非任务行返回 false＝键不被吃掉，继续冒泡。
+ */
+export function toggleTaskCheckedAtSelection(
+  state: EditorState,
+  dispatch: (tr: Transaction) => void,
+): boolean {
+  const caret = state.selection.from;
+  const enclosing: { pos: number; node: Node }[] = [];
+  state.doc.descendants((node, pos) => {
+    if (node.type.name === 'taskItem' && caret >= pos && caret <= pos + node.nodeSize) {
+      enclosing.push({ pos, node });
+    }
+    return true;
+  });
+  const target = enclosing[enclosing.length - 1];
+  if (!target) return false;
+  const attrs = applyToggled({
+    checked: !!target.node.attrs.checked,
+    cancelled: !!target.node.attrs.cancelled,
+    cancelledAt: typeof target.node.attrs.cancelledAt === 'string' ? target.node.attrs.cancelledAt : null,
+  });
   dispatch(state.tr.setNodeMarkup(target.pos, undefined, { ...target.node.attrs, ...attrs }).scrollIntoView());
   return true;
 }

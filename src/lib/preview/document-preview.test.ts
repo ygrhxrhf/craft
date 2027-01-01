@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { PREVIEW_SIZE_DIMS, renderDocumentPreview } from './document-preview';
+import { PREVIEW_SIZE_DIMS, previewSrcForTheme, renderDocumentPreview } from './document-preview';
 
 const para = (text: string) => ({ type: 'paragraph', content: [{ type: 'text', text }] });
 const doc = (...blocks: unknown[]) => ({ type: 'doc', content: blocks });
@@ -119,5 +119,33 @@ describe('真实内容预览（G250）', () => {
     );
     expect(svg).toContain('任务清单');
     expect((svg.match(/height="2.5"/g) ?? []).length).toBe(3);
+  });
+});
+
+// 暗色卡片白块：出图端点早就会按 theme=dark 出暗底 SVG，但服务端签的 URL 从不带 theme，
+// 卡片在暗色下一直拿到白底预览。客户端按当前主题改写 URL（签名不覆盖 theme，改它不扩大可读面，
+// 端点仍验签名 + 会话权限）。
+describe('previewSrcForTheme（暗色预览 URL 改写）', () => {
+  const src = '/api/render/document_preview/v1/doc1/t/123?v=1&s=abc&size=m&theming=true';
+
+  it('暗色时追加 theme=dark，其余参数原样保留', () => {
+    const dark = previewSrcForTheme(src, 'dark');
+    expect(dark).toContain('theme=dark');
+    expect(dark).toContain('s=abc');
+    expect(dark).toContain('theming=true');
+  });
+
+  it('浅色时不带 theme（端点缺省 light，URL 与服务端签的完全一致、缓存不分裂）', () => {
+    expect(previewSrcForTheme(src, 'light')).toBe(src);
+  });
+
+  it('已有 theme 参数时替换而不是叠加，切回浅色时摘掉', () => {
+    expect(previewSrcForTheme(`${src}&theme=light`, 'dark')).toContain('theme=dark');
+    expect(previewSrcForTheme(`${src}&theme=light`, 'dark')).not.toContain('theme=light');
+    expect(previewSrcForTheme(`${src}&theme=dark`, 'light')).toBe(src);
+  });
+
+  it('空值原样返回', () => {
+    expect(previewSrcForTheme('', 'dark')).toBe('');
   });
 });

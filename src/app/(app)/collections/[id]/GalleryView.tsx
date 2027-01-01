@@ -9,6 +9,7 @@ import { applyFilters } from '@/components/collection/FilterBar';
 import { applySorts } from '@/components/collection/SortMenu';
 import { addItem, deleteItem } from '@/actions/collection/items';
 import { parseCellValue } from '@/lib/collection/cell-value';
+import { galleryCoverOf } from '@/lib/collection/embed-content';
 import type { getCollection } from '@/actions/collection/collection';
 
 type Collection = Awaited<ReturnType<typeof getCollection>>;
@@ -50,14 +51,8 @@ export function GalleryView({ collection, view }: { collection: NonNullable<Coll
   const valueOf = (item: any, propertyId: string | undefined) =>
     item.values?.find((entry: any) => entry.propertyId === propertyId)?.value ?? null;
 
-  const coverOf = (item: any): string | null => {
-    for (const property of properties) {
-      const value = parseCellValue(valueOf(item, property.id)) as any;
-      if (property.type === 'file' && typeof value?.url === 'string') return value.url;
-      if (typeof value === 'string' && /^(https?:\/\/\S+\.(png|jpe?g|gif|webp|avif)|data:image\/)/i.test(value)) return value;
-    }
-    return null;
-  };
+  // 封面规则与嵌入画廊共用 `galleryCoverOf`（媒体列认官方名 `media` 与旧名 `file`）。
+  const coverOf = (item: any): string | null => galleryCoverOf(properties, item);
 
   return (
     <div className="flex-1 overflow-y-auto p-6">

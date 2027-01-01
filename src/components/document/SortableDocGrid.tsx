@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useSyncExternalStore, useState } from 'react';
+import { useCallback, useEffect, useRef, useSyncExternalStore, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { getHeaderActionsNode, subscribeHeaderActions } from '@/lib/app/header-actions-slot';
 import { useRouter } from 'next/navigation';
@@ -20,6 +20,12 @@ import { showFavoriteFeedback } from '@/components/ui/favorite-feedback';
 import { getSyncManager } from '@/lib/sync-core';
 import { isDocumentFavorite } from '@/actions/document/favorite';
 import { deleteDocument } from '@/actions/document/delete';
+import { getDocumentsPage } from '@/actions/document/get';
+import {
+  appendDocumentsPage,
+  DocumentsPagePager,
+  DOCUMENTS_PAGE_SIZE,
+} from '@/lib/browse/documents-page';
 import { toggleFavoriteLocal } from '@/lib/favorite/toggle-local';
 import { applyMoveRow } from '@/lib/document/move';
 import {
@@ -86,11 +92,18 @@ export function SortableDocGrid({
   documents,
   folders = [],
   now,
+  initialHasMore = false,
+  initialCursor = null,
 }: {
+  /** 服务端取的首屏一批；之后增量加载的批次并进本地状态。 */
   documents: SortableDoc[];
   folders?: { id: string; name: string }[];
   /** 卡片副行与列表时间列的时钟基准，由服务端页面算一次传下来（hydration 安全）。 */
   now: number;
+  /** 首屏之后还有没有下一批（服务端多取一条判的）。 */
+  initialHasMore?: boolean;
+  /** 首屏末项的游标，增量加载从这里往后取。 */
+  initialCursor?: string | null;
 }) {
   const router = useRouter();
   const { data: session } = useSession();
@@ -115,7 +128,71 @@ export function SortableDocGrid({
     readShowDailyNotes,
     serverShowDailyNotes,
   );
-  const visibleDocs = showDailyNotes ? documents : documents.filter((doc) => !doc.isDailyNote);
+  // 增量加载：已加载的全部持在状态里，排序/多选/批量工具栏都作用于它；
+  // 服务端按 updatedAt 倒序切页，客户端排序只重排已加载集合（与此前只排 8 篇同口径，
+  // 只是集合随滚动长大）。增量取页带游标（锚在上一页末项）而非 offset：
+  // 加载期间文档被编辑跳到队首或新文档插入，都不会挤动窗口漏篇。
+  const [loadedDocs, setLoadedDocs] = useState<SortableDoc[]>(documents);
+  const [hasMore, setHasMore] = useState(initialHasMore);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [loadError, setLoadError] = useState(false);
+  // 分页状态机（代次/游标/hasMore/在飞标记）收在 pager 里，组件只镜像渲染态。
+  // useState 惰性初始化只建一次、实例身份稳定；首屏条数与 initialHasMore 是它的初始位置。
+  const [pager] = useState(() => new DocumentsPagePager(initialCursor, initialHasMore));
+  const sentinelRef = useRef<HTMLDivElement | null>(null);
+
+  // 批量操作后 router.refresh() 会把首屏新数据作为 prop 送回来：同步回状态并重置分页，
+  // 否则删掉/移走的卡还残留在已加载集合里。prop 只在 refresh/导航时换引用，
+  // 本地增量追加不会触发这里。渲染期调整状态（React 推荐模式），不用 effect 同步 setState。
+  // pager.reset 同步递增代次：在飞的增量请求就此作废，它回来时 complete() 判废丢弃，
+  // 不会把旧页 append 回重置后的首屏、也不会再推进游标跳过一页。
+  const [prevInitialDocs, setPrevInitialDocs] = useState(documents);
+  if (documents !== prevInitialDocs) {
+    setPrevInitialDocs(documents);
+    setLoadedDocs(documents);
+    setHasMore(initialHasMore);
+    setLoadError(false);
+    setLoadingMore(false);
+    pager.reset(initialCursor, initialHasMore);
+  }
+
+  const loadMore = useCallback(async () => {
+    const ticket = pager.begin();
+    if (!ticket) return;
+    setLoadingMore(true);
+    setLoadError(false);
+    try {
+      const page = await getDocumentsPage(ticket.cursor, DOCUMENTS_PAGE_SIZE);
+      // 期间 refresh 重置过分页则票据过期：整页丢弃，游标只由当前代次推进。
+      if (!pager.complete(ticket, page)) return;
+      setHasMore(page.hasMore);
+      setLoadedDocs((current) => appendDocumentsPage(current, page.documents));
+    } catch {
+      // 失败不推进游标、hasMore 不变：按钮变重试（哨兵不自动重试，免得持续失败时打转）。
+      // 过期票据的失败不打扰新代次的界面。
+      if (pager.fail(ticket)) setLoadError(true);
+    } finally {
+      // 只有仍持有 loading 标记的票据才清状态，免得旧请求回来误清新请求的加载态。
+      if (pager.finish(ticket)) setLoadingMore(false);
+    }
+  }, [pager]);
+
+  // 滚动哨兵：离底部还有一段就预取下一批。loadedDocs.length 进依赖——追加后哨兵
+  // 若仍在视口内（大屏/每日笔记被隐藏时一屏装得下整批），重新 observe 会立刻再触发。
+  useEffect(() => {
+    const sentinel = sentinelRef.current;
+    if (!sentinel || !hasMore) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) void loadMore();
+      },
+      { rootMargin: '600px' },
+    );
+    observer.observe(sentinel);
+    return () => observer.disconnect();
+  }, [hasMore, loadMore, loadedDocs.length]);
+
+  const visibleDocs = showDailyNotes ? loadedDocs : loadedDocs.filter((doc) => !doc.isDailyNote);
   const sorted = sortDocs(visibleDocs, sortSpecForChoice(sortChoice));
 
   function pickMode(mode: BrowseViewMode) {
@@ -185,7 +262,7 @@ export function SortableDocGrid({
       const manager = getSyncManager();
       let skipped = 0;
       for (const id of ids) {
-        const row = documents.find((doc) => doc.id === id);
+        const row = loadedDocs.find((doc) => doc.id === id);
         const moved = await applyMoveRow(manager, {
           id,
           current: {
@@ -309,6 +386,27 @@ export function SortableDocGrid({
           </BrowseGrid>
         )}
       </div>
+      {/* 增量加载的哨兵 + 按钮：小账号首屏即全部时不渲染，保持原有版面；
+          已加载篇数明示排序/多选当前作用的集合大小。 */}
+      {hasMore ? (
+        <div ref={sentinelRef} className="flex flex-col items-center gap-2 py-6">
+          <span className="text-xs text-foreground/45">已加载 {loadedDocs.length} 篇</span>
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={loadingMore}
+            onClick={() => void loadMore()}
+          >
+            {loadingMore ? '加载中…' : loadError ? '加载失败，点击重试' : '加载更多'}
+          </Button>
+        </div>
+      ) : (
+        loadedDocs.length > DOCUMENTS_PAGE_SIZE && (
+          <p className="py-6 text-center text-xs text-foreground/45">
+            已加载全部 {loadedDocs.length} 篇
+          </p>
+        )
+      )}
       {/* G1555/G1129：框选层覆盖在**条目容器**上（pointer-events: none），命中集直接进选择模式。 */}
       <MarqueeLayer
         containerRef={containerRef}

@@ -1829,3 +1829,164 @@ describe('POST /api/v1/sync — G1640 表情行（per-user）', () => {
     expect(create).toHaveBeenCalledTimes(1);
   });
 });
+
+/**
+ * 任务页主写入路径是 TasksView.writeTask → applyLocal+flush → 本路由通用 upsert，
+ * 不走 setTaskSchedule。正文 attrs 是 remindAt 的唯一真源（syncDocumentTasks：
+ * null=明确无提醒），所以经同步推送设/清的提醒必须在同一事务里回填正文 taskItem
+ * attrs，否则下一次正文保存会按正文旧值把提醒抹掉/复活。
+ */
+describe('POST /api/v1/sync — task remindAt 回填正文', () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  const OLD = '2026-12-31T09:00:00.000Z';
+  const NEW = '2027-01-15T09:00:00.000Z';
+
+  const taskRow = (over: Record<string, unknown> = {}) => ({
+    id: 't1', userId: 'u1', documentId: 'd1', blockId: 'b1', title: '块任务',
+    isCompleted: false, status: 'todo', remindAt: null,
+    updatedAt: '2026-09-28T09:00:00.000Z', deletedAt: null, ...over,
+  });
+  const docRow = (attrs: Record<string, unknown>, over: Record<string, unknown> = {}) => ({
+    id: 'd1', userId: 'u1', isDeleted: false,
+    content: {
+      type: 'doc',
+      content: [{
+        type: 'taskList',
+        content: [{
+          type: 'taskItem',
+          attrs: { taskId: 'b1', checked: false, ...attrs },
+          content: [{ type: 'paragraph', content: [{ type: 'text', text: '块任务' }] }],
+        }],
+      }],
+    },
+    ...over,
+  });
+
+  function reminderDb(task: any, doc: any) {
+    const taskUpdate = vi.fn(async (_p: Record<string, unknown>) => ({}));
+    const docUpdate = vi.fn(async (_p: Record<string, unknown>) => ({}));
+    const docFirst = vi.fn(async (_w: Record<string, unknown>) => doc);
+    const models: Record<string, any> = {
+      SyncEvent: { create: vi.fn(async () => ({})) },
+      Task: {
+        first: vi.fn(async (w: any) => (task && w.id === task.id ? task : null)),
+        where: () => ({ update: taskUpdate }),
+        create: vi.fn(async () => ({})),
+      },
+      Document: { first: docFirst, where: () => ({ update: docUpdate }) },
+      DocumentMember: { first: vi.fn(async () => null) },
+    };
+    (getDb as any).mockResolvedValue({
+      orm: { public: new Proxy({}, { get: (_t, m: string) => models[m] ?? models.Task }) },
+    });
+    return { taskUpdate, docUpdate, docFirst };
+  }
+
+  // TasksView 的 schedule patch 形状（taskPatchFor.schedule）
+  const schedulePush = (remindAt: string | null, syncTs = '2026-09-28T12:00:00.000Z') => req({
+    records: [{
+      table: 'task', id: 't1', op: 'upsert',
+      data: {
+        dueDate: null, scheduleDate: null, remindAt,
+        recurrence: null, recurrenceEnd: null, updatedAt: syncTs,
+      },
+      syncTs,
+    }],
+  });
+  const writtenAttrs = (docUpdate: any) =>
+    docUpdate.mock.calls[0][0].content.content[0].content[0].attrs;
+
+  it('同步推送设提醒 → 回填正文 attrs 并清旧完成戳', async () => {
+    const { taskUpdate, docUpdate } = reminderDb(
+      taskRow(),
+      docRow({ remindAt: null, reminderCompletedAt: '2026-12-01T10:00:00.000Z' }),
+    );
+    const res = await POST(schedulePush(NEW));
+    expect(res.status).toBe(200);
+    expect((await res.json()).applied).toEqual([{ table: 'task', id: 't1' }]);
+    expect(taskUpdate).toHaveBeenCalledWith(expect.objectContaining({ remindAt: NEW }));
+    expect(docUpdate).toHaveBeenCalledTimes(1);
+    expect(writtenAttrs(docUpdate)).toMatchObject({ remindAt: NEW, reminderCompletedAt: null });
+  });
+
+  it('同步推送清提醒 → 回填正文 null 并清完成戳（正文旧值不复活）', async () => {
+    const { docUpdate } = reminderDb(
+      taskRow({ remindAt: OLD }),
+      docRow({ remindAt: OLD, reminderCompletedAt: '2026-12-31T10:00:00.000Z' }),
+    );
+    const res = await POST(schedulePush(null));
+    expect((await res.json()).applied).toEqual([{ table: 'task', id: 't1' }]);
+    expect(docUpdate).toHaveBeenCalledTimes(1);
+    expect(writtenAttrs(docUpdate)).toMatchObject({ remindAt: null, reminderCompletedAt: null });
+  });
+
+  it('提醒值未变且正文一致 → 不重写正文、不清完成戳', async () => {
+    const { docUpdate } = reminderDb(
+      taskRow({ remindAt: OLD }),
+      docRow({ remindAt: OLD, reminderCompletedAt: '2026-12-31T10:00:00.000Z' }),
+    );
+    await POST(schedulePush(OLD));
+    expect(docUpdate).not.toHaveBeenCalled();
+  });
+
+  it('提醒值未变但正文已漂移（旧路径设的提醒没回填）→ 自愈回填，完成戳保留', async () => {
+    const { docUpdate } = reminderDb(
+      taskRow({ remindAt: OLD }),
+      docRow({ remindAt: null, reminderCompletedAt: '2026-12-31T10:00:00.000Z' }),
+    );
+    await POST(schedulePush(OLD));
+    expect(docUpdate).toHaveBeenCalledTimes(1);
+    expect(writtenAttrs(docUpdate)).toMatchObject({
+      remindAt: OLD, reminderCompletedAt: '2026-12-31T10:00:00.000Z',
+    });
+  });
+
+  it('patch 不带 remindAt（勾选等）→ 不读不写正文', async () => {
+    const { docUpdate, docFirst } = reminderDb(taskRow(), docRow({ remindAt: null }));
+    const res = await POST(req({
+      records: [{
+        table: 'task', id: 't1', op: 'upsert',
+        data: { isCompleted: true, status: 'done', updatedAt: '2026-09-28T12:00:00.000Z' },
+        syncTs: '2026-09-28T12:00:00.000Z',
+      }],
+    }));
+    expect((await res.json()).applied).toEqual([{ table: 'task', id: 't1' }]);
+    expect(docFirst).not.toHaveBeenCalled();
+    expect(docUpdate).not.toHaveBeenCalled();
+  });
+
+  it('任务指向他人文档且无编辑成员身份 → 任务照常落库，正文不回填', async () => {
+    const { taskUpdate, docUpdate } = reminderDb(
+      taskRow(),
+      docRow({ remindAt: null }, { userId: 'u2' }),
+    );
+    const res = await POST(schedulePush(NEW));
+    expect((await res.json()).applied).toEqual([{ table: 'task', id: 't1' }]);
+    expect(taskUpdate).toHaveBeenCalledWith(expect.objectContaining({ remindAt: NEW }));
+    expect(docUpdate).not.toHaveBeenCalled();
+  });
+
+  it('无文档任务设提醒 → 不碰 Document 表', async () => {
+    const { docUpdate, docFirst } = reminderDb(
+      taskRow({ documentId: null, blockId: null }),
+      docRow({ remindAt: null }),
+    );
+    const res = await POST(schedulePush(NEW));
+    expect((await res.json()).applied).toEqual([{ table: 'task', id: 't1' }]);
+    expect(docFirst).not.toHaveBeenCalled();
+    expect(docUpdate).not.toHaveBeenCalled();
+  });
+
+  it('stale 推送被拒 → 不回填正文', async () => {
+    const { docUpdate } = reminderDb(
+      taskRow({ updatedAt: '2026-09-28T13:00:00.000Z' }),
+      docRow({ remindAt: null }),
+    );
+    const res = await POST(schedulePush(NEW, '2026-09-28T12:00:00.000Z'));
+    const body = await res.json();
+    expect(body.applied).toEqual([]);
+    expect(body.rejected[0]).toMatchObject({ reason: 'stale' });
+    expect(docUpdate).not.toHaveBeenCalled();
+  });
+});

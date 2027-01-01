@@ -11,6 +11,21 @@
 export type PreviewSize = 's' | 'm' | 'l';
 export type PreviewTheme = 'light' | 'dark';
 
+/**
+ * 按当前主题改写服务端签好的预览 URL：暗色追加 `theme=dark`（出图端点据此出暗底 SVG，
+ * 调色板见下方 `PALETTES.dark`），浅色摘掉该参数——端点缺省 light，URL 与服务端签的
+ * 完全一致、浏览器缓存不分裂。签名只钉 doc/ts/size/theming、不覆盖 theme，改它不扩大
+ * 可读面：端点仍验签名 + 会话权限，至多让自己看到另一主题的同一张预览。
+ */
+export function previewSrcForTheme(src: string, theme: PreviewTheme): string {
+  if (!src) return src;
+  const url = new URL(src, 'http://preview.invalid');
+  if (theme === 'dark') url.searchParams.set('theme', 'dark');
+  else url.searchParams.delete('theme');
+  // 服务端签的是相对路径，保持相对；绝对 URL 原样回绝对。
+  return src.startsWith('/') ? `${url.pathname}${url.search}` : url.toString();
+}
+
 export interface PreviewInput {
   title: string;
   icon?: string | null;

@@ -4,7 +4,15 @@ import { PluginKey } from '@tiptap/pm/state';
 import type { Editor } from '@tiptap/react';
 import type { SuggestionProps } from '@tiptap/suggestion';
 
-import { childRows, filterRows, stage1Rows, type SlashRow } from '@/lib/editor/slash-roster';
+import {
+  childRows,
+  filterRows,
+  firstSelectableIndex,
+  isSelectableRow,
+  nextSelectableIndex,
+  stage1Rows,
+  type SlashRow,
+} from '@/lib/editor/slash-roster';
 import { SLASH_MENU_EXIT_CLASSES, SLASH_MENU_EXIT_MS } from '@/lib/editor/slash-menu-motion';
 import { SlashCommandMenu } from './SlashCommandMenu';
 import { extraSlashCommands, sizeShortcutCommand, slashCommands, type SlashCommand as SlashCommandSpec } from './slash-commands';
@@ -14,14 +22,16 @@ type Props = SuggestionProps<SlashRow, SlashRow>;
 /**
  * G1544 / G1613：两段式斜杠菜单的分派层。
  * - 空查询：第一段 20 个官方入口（＋本地「更多」桶）；Enter/点击分组入口钻入第二段；
- * - 非空查询：官方过滤机制＝按第二段子项/叶子名字做子串匹配（分组入口本身不参赛）；
+ * - 非空查询：按第二段子项/叶子名字子串＋命令 keywords 匹配（分组入口本身不参赛，
+ *   `/todo`、`/h1`、`/code` 能找到主项）；
  * - 第二段里 Backspace（查询为空时）回第一段，Escape 关菜单。
  * `12x3` 这类非方形尺寸仍由输入解析补一条动态候选（G336）。
  */
 function rowsFor(query: string, activeGroup: string | null, dynamicSize: SlashCommandSpec | null): SlashRow[] {
   const extras = extraSlashCommands();
   if (query.trim()) {
-    const rows = filterRows(query, extras);
+    // 传全部命令元数据：名册主项靠 keywords 命中，「更多」桶在 filterRows 里去重。
+    const rows = filterRows(query, slashCommands);
     if (dynamicSize) {
       rows.unshift({ id: 'size-shortcut', label: dynamicSize.name, kind: 'extra', command: dynamicSize.name });
     }
@@ -133,8 +143,8 @@ export const SlashCommand = Extension.create({
           const show = (group: string | null) => {
             if (!latest) return;
             activeGroup = group;
-            selectedIndex = 0;
             latest = { ...latest, items: rowsFor(latestQuery, activeGroup, latestSize) } as Props;
+            selectedIndex = Math.max(firstSelectableIndex(latest.items), 0);
             paint();
           };
 
@@ -156,7 +166,7 @@ export const SlashCommand = Extension.create({
               latest = props as Props;
               latestQuery = props.query ?? '';
               latestSize = latestQuery.trim() ? sizeShortcutCommand(latestQuery) : null;
-              selectedIndex = 0;
+              selectedIndex = Math.max(firstSelectableIndex(latest.items), 0);
               activeGroup = null;
               renderer = new ReactRenderer(SlashCommandMenu, {
                 editor: props.editor,
@@ -174,6 +184,7 @@ export const SlashCommand = Extension.create({
               // G1569: once the exit animation started, the menu is closed — later props must not
               // resurrect it or re-attach its rows during the fade.
               if (exiting) return;
+              const queryChanged = (props.query ?? '') !== latestQuery;
               latest = props as Props;
               latestQuery = props.query ?? '';
               latestSize = latestQuery.trim() ? sizeShortcutCommand(latestQuery) : null;
@@ -183,7 +194,12 @@ export const SlashCommand = Extension.create({
               } else if (activeGroup) {
                 latest = { ...latest, items: rowsFor('', activeGroup, null) } as Props;
               }
+              // 查询变了就回到首个可选行（Enter 落在最佳命中上）；选中行变置灰时同样挪开，
+              // 不让 Enter 静默吞在「未接入」行上。
               selectedIndex = Math.min(selectedIndex, Math.max(latest.items.length - 1, 0));
+              if (queryChanged || (latest.items[selectedIndex] && !isSelectableRow(latest.items[selectedIndex]))) {
+                selectedIndex = Math.max(firstSelectableIndex(latest.items), 0);
+              }
               paint();
             },
             onExit: cleanup,
@@ -198,7 +214,8 @@ export const SlashCommand = Extension.create({
 
               if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
                 const delta = event.key === 'ArrowDown' ? 1 : -1;
-                selectedIndex = (selectedIndex + delta + items.length) % items.length;
+                // 跳过置灰行：方向键不落在「未接入」行上。
+                selectedIndex = nextSelectableIndex(items, selectedIndex, delta);
                 paint();
                 return true;
               }
@@ -209,7 +226,7 @@ export const SlashCommand = Extension.create({
                   show(row.label);
                   return true;
                 }
-                // 置灰行「已消费、不执行」——同快捷键面板「未接入」的口径。
+                // 置灰行已被导航跳过；只剩全置灰时才会走到这里，行上标着「未接入」。
                 if (!row.command) return true;
                 runRow(row);
                 return true;

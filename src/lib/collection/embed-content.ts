@@ -242,13 +242,23 @@ export interface EmbedGalleryCard {
   lines: { name: string; text: string }[];
 }
 
-/** 封面与路由屏同一规则：第一个 `file` 的 `url`，否则第一个像图片地址的字符串。 */
-function coverOf(columns: readonly EmbedProperty[], item: EmbedItem): string | null {
+/**
+ * 画廊封面规则，嵌入画廊与路由屏 GalleryView 共用这一份：第一个媒体列的 `url`
+ * （旧数据存裸 URL 字符串也认），否则第一个像图片地址的字符串。媒体列新落库
+ * 用官方名 `media`（G393），旧列仍是 `file`，两名都认——只认 `file` 时新建的
+ * 媒体列永远当不了封面。
+ */
+export function galleryCoverOf(columns: readonly EmbedProperty[], item: EmbedItem): string | null {
   for (const property of columns) {
     const value = parseCellValue(item.values?.find((entry) => entry.propertyId === property.id)?.value);
     if (property.type === 'file' || property.type === 'media') {
       const url = (value as { url?: unknown } | null)?.url;
-      if (typeof url === 'string') return url;
+      if (typeof url === 'string' && url) return url;
+      // 旧数据/导入可能把封面存成裸 URL 字符串（无 {url} 包装）：认它，
+      // 否则这类卡片永远没封面。只认像地址的字符串，纯文件名不算。
+      if (typeof value === 'string' && /^(https?:\/\/|data:image\/)/i.test(value)) {
+        return value;
+      }
       continue;
     }
     if (typeof value === 'string' && IMAGE_URL.test(value)) return value;
@@ -273,7 +283,7 @@ export function galleryCards(
     return {
       id: item.id,
       title: titleCell && !titleCell.blank ? titleCell.text : UNTITLED_ITEM,
-      cover: coverOf(columns, item),
+      cover: galleryCoverOf(columns, item),
       lines: rest.slice(0, 3).map((property) => {
         const cell = cellOf(property, item, columns);
         return { name: property.name, text: cell.text };

@@ -17,7 +17,7 @@ import { applyGroup, applyGroupIndices, applyUngroup } from '@/lib/editor/block-
 import { useBlockSelectStore } from '@/lib/store/use-block-select-store';
 import { mergeStyleWinner } from '@/lib/editor/merge-text-blocks';
 import { requestLink } from '@/lib/store/use-link-request-store';
-import { toggleTaskCancelledAtSelection } from '@/components/editor/drag-handle/block-actions';
+import { toggleTaskCancelledAtSelection, toggleTaskCheckedAtSelection } from '@/components/editor/drag-handle/block-actions';
 import { setTaskDateField } from '@/components/editor/drag-handle/block-actions';
 import { localDayInstant } from '@/lib/task/wall-clock';
 import { KEY_BINDINGS, detectPlatform, matches } from '@/lib/editor/keymap';
@@ -241,6 +241,21 @@ export function applyKeymapAction(editor: Editor, id: string): boolean {
   // 两枚「标记取消」是同一命令的第二条通路（Mac `⌘⌥⇧T` 与 `⌘⌥/`），分派到同一处。
   if (id === 'SET_CANCELLED' || id === 'SET_CANCELLED_SLASH') {
     return toggleTaskCancelledAtSelection(editor.state, editor.view.dispatch, new Date());
+  }
+
+  // 文档内待办勾选：Ctrl/⌘-Alt-T 与别名 Ctrl/⌘-/ 切光标行勾选（面板标注的那两枚键）。
+  // 非任务行返回 false，键不被吃掉。
+  if (id === 'SET_COMPLETED' || id === 'SET_COMPLETED_SLASH') {
+    return toggleTaskCheckedAtSelection(editor.state, editor.view.dispatch);
+  }
+
+  // 切换所有折叠块（Ctrl/⌘-Alt-F）：有任一收起就全展开，全展开就全收起；无折叠块不吃键。
+  if (id === 'TOGGLE_TOGGLES') {
+    const next = nextOpenForAllToggles(editor.state);
+    if (next === null) return false;
+    const tr = editor.state.tr;
+    if (setOpenOnAllToggles(editor.state, tr, next) > 0) editor.view.dispatch(tr.scrollIntoView());
+    return true;
   }
 
   // The four find chords: `⌘F` opens the panel in **find-only** tier, `⌘⇧F` unrolls the replacement
@@ -880,21 +895,6 @@ export const CraftKeymap = Extension.create({
                 );
                 tr.setSelection(TextSelection.create(tr.doc, target.selectPos)).scrollIntoView();
                 view.dispatch(tr);
-                return true;
-              }
-            }
-            // G1593: Ctrl/⌘-Alt-T toggles every toggle block. When the document has none the
-            // key stays inert, which is why the official binding does not change state every press.
-            if (
-              event.key.toLowerCase() === 't' &&
-              (event.metaKey || event.ctrlKey) &&
-              event.altKey &&
-              !event.shiftKey
-            ) {
-              const next = nextOpenForAllToggles(view.state);
-              if (next !== null) {
-                const tr = view.state.tr;
-                if (setOpenOnAllToggles(view.state, tr, next) > 0) view.dispatch(tr.scrollIntoView());
                 return true;
               }
             }

@@ -8,6 +8,7 @@ import type { ResourceRole } from '@/lib/authz/resource';
 import { buildPreviewSrc } from '@/lib/preview/signature';
 import {
   DOCUMENTS_PAGE_SIZE,
+  compareDocumentsOrder,
   decodeDocumentsCursor,
   isAfterDocumentsCursor,
   normalizeDocumentsPageLimit,
@@ -377,15 +378,18 @@ async function readRecentDocuments(limit: number, window: RecentWindow): Promise
       .orderBy([(m: any) => m.updatedAt.desc(), (m: any) => m.id.asc()]);
   let own: unknown[];
   if ('cursor' in window && cursor) {
-    const at = new Date(cursor.updatedAt);
+    // 游标时刻以规范化 ISO 串原样进谓词（codec 是 timestamptz-string、
+    // encode 恒等透传，Postgres 解析串与行内值精确比对）：经 Date 中转
+    // 只剩毫秒精度，同刻段 eq 命中不了带微秒的行、更早段 lt 又会把
+    // 游标同毫秒内的行整段漏掉。
     const [sameStamp, earlier] = await Promise.all([
       ownBase()
-        .where((m: any) => m.updatedAt.eq(at))
+        .where((m: any) => m.updatedAt.eq(cursor.updatedAt))
         .where((m: any) => m.id.gt(cursor.id))
         .limit(safeLimit + sharedIds.length)
         .all(),
       ownBase()
-        .where((m: any) => m.updatedAt.lt(at))
+        .where((m: any) => m.updatedAt.lt(cursor.updatedAt))
         .limit(safeLimit + sharedIds.length)
         .all(),
     ]);
@@ -438,11 +442,11 @@ async function readRecentDocuments(limit: number, window: RecentWindow): Promise
   }
 
   // updatedAt 相同（批量导入/同步落库）时以 id 定序，分页窗口在两次请求间才稳定；
-  // 此前比较器永不返回 0，同刻文档的相对顺序全凭输入顺序。
-  docs.sort((a, b) => {
-    if (a.updatedAt !== b.updatedAt) return a.updatedAt < b.updatedAt ? 1 : -1;
-    return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
-  });
+  // 此前比较器永不返回 0，同刻文档的相对顺序全凭输入顺序。比较按真实时刻
+  //（微秒）而非字典序：行上是 PG wire 格式（"2026-10-02 18:06:49.485+08"），
+  // 字典序在时区偏移变化（夏令时）或小数位长短不一时与时序对不上，
+  // 且必须与游标过滤共用同一序（compareDocumentsOrder）。
+  docs.sort(compareDocumentsOrder);
   // offset 窗口：docs 缺自有侧 ownOffset 之前的行，窗口内元素在 docs 中的
   // 下标恰为全局序减 ownOffset（推导见上方注释）。
   // 游标窗口：只留严格排在游标之后的（共享侧全量拉回，靠这里过滤；

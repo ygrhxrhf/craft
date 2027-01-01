@@ -75,6 +75,51 @@ describe('游标编解码与序关系', () => {
     expect(isAfterDocumentsCursor({ updatedAt: cursor.updatedAt, id: 'a' }, cursor)).toBe(false);
     expect(isAfterDocumentsCursor({ updatedAt: '2027-01-03T00:00:00.000Z', id: 'z' }, cursor)).toBe(false);
   });
+
+  // 真库回归（PR #17 quality 失败）：行上 updatedAt 是 PG wire 格式
+  // "2026-10-02 18:06:49.485+08"，不是 ISO。旧 encode 原样拼串、decode
+  // 只认 ISO Z，自己发出的游标被判坏当首屏，第二页整页重复首屏。
+  it('真库 PG wire 格式：编码规范化为 UTC ISO，自己发出的游标自己能解', () => {
+    const encoded = encodeDocumentsCursor({ updatedAt: '2026-10-02 18:06:49.485+08', id: 'doc-1' });
+    expect(encoded).toBe('2026-10-02T10:06:49.485Z|doc-1');
+    expect(decodeDocumentsCursor(encoded)).toEqual({
+      updatedAt: '2026-10-02T10:06:49.485Z',
+      id: 'doc-1',
+    });
+    // 无小数位（整秒）与半小时偏移同样规范化。
+    expect(encodeDocumentsCursor({ updatedAt: '2027-01-02 06:00:00+00', id: 'a' })).toBe(
+      '2027-01-02T06:00:00.000Z|a',
+    );
+    expect(encodeDocumentsCursor({ updatedAt: '2027-01-02 11:30:00.5+05:30', id: 'a' })).toBe(
+      '2027-01-02T06:00:00.500Z|a',
+    );
+  });
+
+  it('微秒不丢：同毫秒不同微秒的行落在游标正确一侧', () => {
+    // 经 Date 中转只剩 .123，同刻 eq 命中不了、.123400 这类行会被漏掉。
+    const encoded = encodeDocumentsCursor({ updatedAt: '2027-01-02 06:00:00.123456+00', id: 'm' });
+    expect(encoded).toBe('2027-01-02T06:00:00.123456Z|m');
+    const cursor = decodeDocumentsCursor(encoded)!;
+    expect(cursor.updatedAt).toBe('2027-01-02T06:00:00.123456Z');
+    // 同毫秒、微秒更小 = 更早 = 排在游标之后（下一页该出现）。
+    expect(isAfterDocumentsCursor({ updatedAt: '2027-01-02 06:00:00.1234+00', id: 'a' }, cursor)).toBe(true);
+    // 同毫秒、微秒更大 = 更新 = 排在游标之前（已在上一页）。
+    expect(isAfterDocumentsCursor({ updatedAt: '2027-01-02 06:00:00.123999+00', id: 'z' }, cursor)).toBe(false);
+    // 同一时刻换时区写法，靠 id 定序。
+    expect(isAfterDocumentsCursor({ updatedAt: '2027-01-02 14:00:00.123456+08', id: 'n' }, cursor)).toBe(true);
+    expect(isAfterDocumentsCursor({ updatedAt: '2027-01-02 14:00:00.123456+08', id: 'a' }, cursor)).toBe(false);
+  });
+
+  it('非法时刻的游标判坏当首屏，不原样进查询谓词', () => {
+    for (const bad of [
+      '2027-13-01T00:00:00.000Z|x',
+      '2027-02-30T00:00:00.000Z|x',
+      '2027-01-02T25:00:00.000Z|x',
+      '2027-01-02 06:00:00.1234567+00|x',
+    ]) {
+      expect(decodeDocumentsCursor(bad)).toBeNull();
+    }
+  });
 });
 
 describe('增量追加（appendDocumentsPage）', () => {

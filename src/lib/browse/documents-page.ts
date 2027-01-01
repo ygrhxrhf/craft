@@ -40,10 +40,78 @@ export interface DocumentsCursor {
   id: string;
 }
 
-const CURSOR_ISO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,6})?Z$/;
+/**
+ * 真库里 `updatedAt` 是 `pg/timestamptz-string@1` codec，decode 是恒等透传：
+ * 行上拿到的不是 ISO 串，而是 Postgres 的文本输出，如
+ * "2026-10-02 18:06:49.485+08"（空格分隔、带时区偏移、小数位去尾零，
+ * 最高微秒精度）。游标若原样拼这个串、解码再只认 ISO `...Z`，自己发出的
+ * 游标会被自己判坏、当首屏重取——第二页整页重复首屏。故游标一律规范化为
+ * UTC ISO 串（保留微秒），比较一律按真实时刻，不按字符串字典序：
+ * 两种格式混排时字典序与时序无关（空格 < 'T'），`Date` 又只有毫秒精度，
+ * 经它中转会把同毫秒不同微秒的行挤到游标错误的一侧（漏篇）。
+ */
+const TIMESTAMP_TEXT =
+  /^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2}):(\d{2})(?:\.(\d{1,6}))?(Z|[+-]\d{2}(?::?\d{2})?(?::?\d{2})?)$/;
+
+/** 时刻的微秒精度表示：epoch 秒 + 秒内微秒（0–999999）。不用 BigInt：
+ *  tsconfig target ES2017 不许 BigInt 字面量，秒/微秒分开也避开 Number 精度上限。 */
+interface Instant {
+  seconds: number;
+  micros: number;
+}
+
+/** 时间戳文本（PG wire 格式或 ISO）→ Instant；形状/取值不对返回 null。 */
+function parseInstant(value: string): Instant | null {
+  const m = TIMESTAMP_TEXT.exec(value);
+  if (!m) return null;
+  const [, y, mo, d, h, mi, s, frac, zone] = m as unknown as [
+    string, string, string, string, string, string, string, string | undefined, string,
+  ];
+  const date = new Date(0);
+  date.setUTCFullYear(Number(y), Number(mo) - 1, Number(d));
+  date.setUTCHours(Number(h), Number(mi), Number(s), 0);
+  // Date 会把 13 月、2 月 30 日之类溢出归一化；回读不一致即非法时刻
+  //（游标是客户端入参，非法时刻不能原样进查询谓词让数据库报错）。
+  if (
+    date.getUTCFullYear() !== Number(y) ||
+    date.getUTCMonth() !== Number(mo) - 1 ||
+    date.getUTCDate() !== Number(d) ||
+    date.getUTCHours() !== Number(h) ||
+    date.getUTCMinutes() !== Number(mi) ||
+    date.getUTCSeconds() !== Number(s)
+  ) {
+    return null;
+  }
+  let offsetSeconds = 0;
+  if (zone !== 'Z') {
+    const digits = zone.slice(1).replace(/:/g, '').padEnd(6, '0');
+    const sign = zone.startsWith('-') ? -1 : 1;
+    offsetSeconds =
+      sign *
+      (Number(digits.slice(0, 2)) * 3600 +
+        Number(digits.slice(2, 4)) * 60 +
+        Number(digits.slice(4, 6)));
+    if (Math.abs(offsetSeconds) > 16 * 3600) return null;
+  }
+  return {
+    seconds: date.getTime() / 1000 - offsetSeconds,
+    micros: Number((frac ?? '').padEnd(6, '0')),
+  };
+}
+
+/** Instant → UTC ISO 串：小数位去尾零但至少保留毫秒（与既有游标同形）。 */
+function formatInstant(instant: Instant): string {
+  const frac = String(instant.micros).padStart(6, '0');
+  const iso = new Date(instant.seconds * 1000).toISOString();
+  return `${iso.slice(0, 19)}.${frac.replace(/0+$/, '').padEnd(3, '0')}Z`;
+}
 
 export function encodeDocumentsCursor(doc: DocumentsCursor): string {
-  return `${doc.updatedAt}|${doc.id}`;
+  const instant = parseInstant(doc.updatedAt);
+  // 行的 updatedAt 恒为 PG wire 格式、必可解析；解析不了时原样拼，
+  // 解码端会判坏当首屏——宁可重取首屏，也不发一个锚错位置的游标。
+  const updatedAt = instant === null ? doc.updatedAt : formatInstant(instant);
+  return `${updatedAt}|${doc.id}`;
 }
 
 /** 游标来自客户端入参、不可信：形状不对返回 null（调用方当首屏处理）。 */
@@ -51,15 +119,34 @@ export function decodeDocumentsCursor(raw: unknown): DocumentsCursor | null {
   if (typeof raw !== 'string' || raw.length > 512) return null;
   const i = raw.indexOf('|');
   if (i <= 0 || i === raw.length - 1) return null;
-  const updatedAt = raw.slice(0, i);
-  if (!CURSOR_ISO.test(updatedAt)) return null;
-  return { updatedAt, id: raw.slice(i + 1) };
+  const instant = parseInstant(raw.slice(0, i));
+  if (instant === null) return null;
+  // 规范化后再交给查询谓词：谓词值恒为带微秒的 UTC ISO 串，
+  // Postgres 解析它与行内 timestamptz 精确比对（eq 同刻段靠这个命中）。
+  return { updatedAt: formatInstant(instant), id: raw.slice(i + 1) };
+}
+
+/**
+ * 合并序比较（updatedAt 倒序、id 正序）：负数 = a 在 b 之前。
+ * updatedAt 按真实时刻比（微秒精度、跨格式/时区偏移）；解析不了时
+ * 退回字典序，保持旧行为。排序与游标过滤必须共用这一序，
+ * 否则切页顺序与「游标之后」的判定会对不上。
+ */
+export function compareDocumentsOrder(a: DocumentsCursor, b: DocumentsCursor): number {
+  const ai = parseInstant(a.updatedAt);
+  const bi = parseInstant(b.updatedAt);
+  if (ai !== null && bi !== null) {
+    if (ai.seconds !== bi.seconds) return ai.seconds > bi.seconds ? -1 : 1;
+    if (ai.micros !== bi.micros) return ai.micros > bi.micros ? -1 : 1;
+  } else if (a.updatedAt !== b.updatedAt) {
+    return a.updatedAt < b.updatedAt ? 1 : -1;
+  }
+  return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
 }
 
 /** doc 是否严格排在游标之后（合并序 updatedAt 倒序、id 正序）。 */
 export function isAfterDocumentsCursor(doc: DocumentsCursor, cursor: DocumentsCursor): boolean {
-  if (doc.updatedAt !== cursor.updatedAt) return doc.updatedAt < cursor.updatedAt;
-  return doc.id > cursor.id;
+  return compareDocumentsOrder(doc, cursor) > 0;
 }
 
 /**

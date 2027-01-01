@@ -4,7 +4,7 @@ vi.mock('@/lib/auth/auth', () => ({ auth: async () => ({ user: { id: 'u1' } }) }
 vi.mock('@/prisma/db', () => ({ getDb: vi.fn() }));
 
 import { getDb } from '@/prisma/db';
-import { getRecentDocuments } from './get';
+import { getDocumentsPage, getRecentDocuments } from './get';
 
 type Row = Record<string, any>;
 
@@ -19,6 +19,9 @@ function fieldProxy() {
         asc: () => ({ field, dir: 1 }),
         desc: () => ({ field, dir: -1 }),
         in: (values: unknown[]) => ({ field, in: values }),
+        eq: (value: unknown) => ({ field, op: 'eq', value }),
+        gt: (value: unknown) => ({ field, op: 'gt', value }),
+        lt: (value: unknown) => ({ field, op: 'lt', value }),
       }),
     },
   );
@@ -27,13 +30,13 @@ function fieldProxy() {
 function table(rows: Row[], logQueries = false) {
   const chain = (state: {
     conds: Row[];
-    preds: { field: string; in: unknown[] }[];
+    preds: { field: string; in?: unknown[]; op?: string; value?: unknown }[];
     select: string[] | null;
     order: { field: string; dir: number }[];
     offset: number;
     limit: number | null;
   }): any => ({
-    where: (cond: Row | ((m: any) => { field: string; in: unknown[] })) =>
+    where: (cond: Row | ((m: any) => any)) =>
       typeof cond === 'function'
         ? chain({ ...state, preds: [...state.preds, cond(fieldProxy())] })
         : chain({ ...state, conds: [...state.conds, cond] }),
@@ -53,7 +56,17 @@ function table(rows: Row[], logQueries = false) {
         (row) =>
           state.conds.every((cond) =>
             Object.entries(cond).every(([k, v]) => row[k] === v),
-          ) && state.preds.every((pred) => pred.in.includes(row[pred.field])),
+          ) &&
+          state.preds.every((pred) => {
+            if (pred.in) return pred.in.includes(row[pred.field]);
+            const want =
+              pred.value instanceof Date ? pred.value.toISOString() : pred.value;
+            const got = row[pred.field];
+            if (pred.op === 'eq') return got === want;
+            if (pred.op === 'gt') return got > (want as string);
+            if (pred.op === 'lt') return got < (want as string);
+            return true;
+          }),
       );
       for (const { field, dir } of [...state.order].reverse()) {
         out = [...out].sort((a, b) => (a[field] < b[field] ? -dir : a[field] > b[field] ? dir : 0));
@@ -109,10 +122,11 @@ function setup(seed = 42) {
   // 自有文档也带一枚授权行：共享分支应跳过它，但它仍计入 offset 下推的上界。
   grants.push({ documentId: own[0]!.id, userId: 'u1', role: 'owner' });
 
+  const allRows = [...own, ...shared];
   (getDb as any).mockResolvedValue({
     orm: {
       public: {
-        Document: table([...own, ...shared], true),
+        Document: table(allRows, true),
         DocumentMember: table(grants),
       },
     },
@@ -129,7 +143,7 @@ function setup(seed = 42) {
           : 1,
     )
     .map((d) => d.id);
-  return expected;
+  return { expected, own, shared, allRows };
 }
 
 describe('readRecentDocuments 分页优化等价性', () => {
@@ -139,7 +153,7 @@ describe('readRecentDocuments 分页优化等价性', () => {
   });
 
   it.each([42, 7, 2027])('seed %i：逐页拼回自有+共享全量合并序，plainText 本页补齐', async (seed) => {
-    const expected = setup(seed);
+    const { expected } = setup(seed);
     const pageSize = 7;
     const got: string[] = [];
     for (let offset = 0; offset < expected.length + pageSize; offset += pageSize) {
@@ -169,5 +183,61 @@ describe('readRecentDocuments 分页优化等价性', () => {
     expect(ownQuery.select).not.toContain('plainText');
     expect(sharedQuery.select).not.toContain('plainText');
     expect(textQuery.select).toEqual(['id', 'plainText']);
+  });
+});
+
+describe('游标分页（getDocumentsPage）', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    queryLog.length = 0;
+  });
+
+  it.each([42, 7, 2027])('seed %i：游标逐页拼回全量合并序，无漏无重', async (seed) => {
+    const { expected } = setup(seed);
+    const got: string[] = [];
+    let cursor: string | null = null;
+    for (let guard = 0; guard < 100; guard++) {
+      const page = await getDocumentsPage(cursor, 7);
+      got.push(...page.documents.map((d) => d.id));
+      if (!page.hasMore) {
+        expect(page.nextCursor).toBeNull();
+        break;
+      }
+      cursor = page.nextCursor;
+      expect(cursor).toBeTruthy();
+    }
+    expect(got).toEqual(expected);
+  });
+
+  it('分页期间有文档被编辑跳到队首、新文档插入：后续页不漏不重', async () => {
+    const { expected, own, allRows } = setup(42);
+    const first = await getDocumentsPage(null, 7);
+    const firstIds = first.documents.map((d) => d.id);
+    expect(firstIds).toEqual(expected.slice(0, 7));
+
+    // 还没加载到的一篇被编辑（updatedAt 变最新、跳到队首），另插入一篇新文档。
+    // offset 窗口会被顶动漏掉一篇；游标锚在首屏末项，后续页应恰好补齐其余旧文档。
+    const notYetLoaded = expected.find((id) => !firstIds.includes(id) && id.startsWith('own-'))!;
+    const edited = own.find((d) => d.id === notYetLoaded)!;
+    edited.updatedAt = '2027-02-01T00:00:00.000Z';
+    allRows.push({
+      ...edited,
+      id: 'own-new',
+      title: 'own-new',
+      plainText: '正文 own-new',
+      updatedAt: '2027-02-02T00:00:00.000Z',
+    });
+
+    const got = [...firstIds];
+    let cursor = first.nextCursor;
+    for (let guard = 0; guard < 100 && cursor; guard++) {
+      const page = await getDocumentsPage(cursor, 7);
+      got.push(...page.documents.map((d) => d.id));
+      cursor = page.nextCursor;
+    }
+    // 被编辑跳走的那篇与新文档都在游标之前，不进后续页（刷新回首屏可见）；
+    // 其余旧文档一篇不漏、一篇不重。
+    expect(got).toEqual(expected.filter((id) => id !== notYetLoaded));
+    expect(new Set(got).size).toBe(got.length);
   });
 });

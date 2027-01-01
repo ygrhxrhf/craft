@@ -93,6 +93,7 @@ export function SortableDocGrid({
   folders = [],
   now,
   initialHasMore = false,
+  initialCursor = null,
 }: {
   /** 服务端取的首屏一批；之后增量加载的批次并进本地状态。 */
   documents: SortableDoc[];
@@ -101,6 +102,8 @@ export function SortableDocGrid({
   now: number;
   /** 首屏之后还有没有下一批（服务端多取一条判的）。 */
   initialHasMore?: boolean;
+  /** 首屏末项的游标，增量加载从这里往后取。 */
+  initialCursor?: string | null;
 }) {
   const router = useRouter();
   const { data: session } = useSession();
@@ -127,22 +130,22 @@ export function SortableDocGrid({
   );
   // 增量加载：已加载的全部持在状态里，排序/多选/批量工具栏都作用于它；
   // 服务端按 updatedAt 倒序切页，客户端排序只重排已加载集合（与此前只排 8 篇同口径，
-  // 只是集合随滚动长大）。nextOffset 按服务端实际返回条数推进，不按去重后条数——
-  // 窗口被编辑顶动出现重复 id 时，按去重数推进会反复取同一窗口。
+  // 只是集合随滚动长大）。增量取页带游标（锚在上一页末项）而非 offset：
+  // 加载期间文档被编辑跳到队首或新文档插入，都不会挤动窗口漏篇。
   const [loadedDocs, setLoadedDocs] = useState<SortableDoc[]>(documents);
   const [hasMore, setHasMore] = useState(initialHasMore);
   const [loadingMore, setLoadingMore] = useState(false);
   const [loadError, setLoadError] = useState(false);
-  // 分页状态机（代次/offset/hasMore/在飞标记）收在 pager 里，组件只镜像渲染态。
+  // 分页状态机（代次/游标/hasMore/在飞标记）收在 pager 里，组件只镜像渲染态。
   // useState 惰性初始化只建一次、实例身份稳定；首屏条数与 initialHasMore 是它的初始位置。
-  const [pager] = useState(() => new DocumentsPagePager(documents.length, initialHasMore));
+  const [pager] = useState(() => new DocumentsPagePager(initialCursor, initialHasMore));
   const sentinelRef = useRef<HTMLDivElement | null>(null);
 
   // 批量操作后 router.refresh() 会把首屏新数据作为 prop 送回来：同步回状态并重置分页，
   // 否则删掉/移走的卡还残留在已加载集合里。prop 只在 refresh/导航时换引用，
   // 本地增量追加不会触发这里。渲染期调整状态（React 推荐模式），不用 effect 同步 setState。
   // pager.reset 同步递增代次：在飞的增量请求就此作废，它回来时 complete() 判废丢弃，
-  // 不会把旧页 append 回重置后的首屏、也不会再推进 offset 跳过一页。
+  // 不会把旧页 append 回重置后的首屏、也不会再推进游标跳过一页。
   const [prevInitialDocs, setPrevInitialDocs] = useState(documents);
   if (documents !== prevInitialDocs) {
     setPrevInitialDocs(documents);
@@ -150,7 +153,7 @@ export function SortableDocGrid({
     setHasMore(initialHasMore);
     setLoadError(false);
     setLoadingMore(false);
-    pager.reset(documents.length, initialHasMore);
+    pager.reset(initialCursor, initialHasMore);
   }
 
   const loadMore = useCallback(async () => {
@@ -159,13 +162,13 @@ export function SortableDocGrid({
     setLoadingMore(true);
     setLoadError(false);
     try {
-      const page = await getDocumentsPage(ticket.offset, DOCUMENTS_PAGE_SIZE);
-      // 期间 refresh 重置过分页则票据过期：整页丢弃，offset 只由当前代次推进。
+      const page = await getDocumentsPage(ticket.cursor, DOCUMENTS_PAGE_SIZE);
+      // 期间 refresh 重置过分页则票据过期：整页丢弃，游标只由当前代次推进。
       if (!pager.complete(ticket, page)) return;
       setHasMore(page.hasMore);
       setLoadedDocs((current) => appendDocumentsPage(current, page.documents));
     } catch {
-      // 失败不推进 offset、hasMore 不变：按钮变重试（哨兵不自动重试，免得持续失败时打转）。
+      // 失败不推进游标、hasMore 不变：按钮变重试（哨兵不自动重试，免得持续失败时打转）。
       // 过期票据的失败不打扰新代次的界面。
       if (pager.fail(ticket)) setLoadError(true);
     } finally {

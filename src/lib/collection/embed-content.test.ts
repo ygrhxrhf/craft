@@ -195,6 +195,27 @@ describe('the collection embed body (G1614)', () => {
     expect(galleryCoverOf(columns, row)).toBe('https://x/z.jpg');
   });
 
+  it('keeps a bare URL string in a media/file column as the cover', () => {
+    // 旧数据/导入把封面存成裸字符串（无 {url} 包装），签名 URL 还可能没有图片后缀。
+    for (const type of ['media', 'file']) {
+      const columns = [property({ id: 'cover', type, name: '封面' })];
+      const row = item('i1', [
+        { propertyId: 'cover', value: 'https://cdn.example.com/abc?sig=1' },
+      ]);
+      expect(galleryCoverOf(columns, row)).toBe('https://cdn.example.com/abc?sig=1');
+    }
+    // 纯文件名不是地址：不拿它当封面，继续找后面的图片字符串。
+    const columns = [
+      property({ id: 'cover', type: 'media', name: '封面' }),
+      property({ id: 'link', type: 'url', name: '链接' }),
+    ];
+    const row = item('i2', [
+      { propertyId: 'cover', value: 'photo.png' },
+      { propertyId: 'link', value: 'https://x/z.jpg' },
+    ]);
+    expect(galleryCoverOf(columns, row)).toBe('https://x/z.jpg');
+  });
+
   it('falls back to the id prefix when a card has no title text', () => {
     const columns = [property({ id: 'title', type: 'text' })];
     expect(itemTitle(columns, item('abcdef1234'))).toBe('abcdef12');

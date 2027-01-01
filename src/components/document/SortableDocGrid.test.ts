@@ -14,24 +14,24 @@ const page = readFileSync(
 
 describe('所有文档首屏取一批、之后增量加载', () => {
   it('页面首屏走分页 action，不再写死 getRecentDocuments(8)', () => {
-    expect(page).toContain('getDocumentsPage(0, DOCUMENTS_PAGE_SIZE)');
+    expect(page).toContain('getDocumentsPage(null, DOCUMENTS_PAGE_SIZE)');
     expect(page).not.toContain('getRecentDocuments(8)');
     expect(page).toContain('initialHasMore');
   });
 
   it('网格把已加载文档持在状态里，加载更多走同一分页 action 并去重追加', () => {
-    expect(grid).toContain('getDocumentsPage(ticket.offset, DOCUMENTS_PAGE_SIZE)');
+    expect(grid).toContain('getDocumentsPage(ticket.cursor, DOCUMENTS_PAGE_SIZE)');
     expect(grid).toContain('appendDocumentsPage');
     expect(grid).toContain('initialHasMore');
   });
 
   it('loadMore 与 refresh 竞态：重置递增代次作废在飞请求，过期响应丢弃不 append', () => {
-    // 分页状态机持有代次/offset/hasMore/在飞标记，组件不再散持三个 ref。
-    expect(grid).toContain('new DocumentsPagePager(documents.length, initialHasMore)');
+    // 分页状态机持有代次/游标/hasMore/在飞标记，组件不再散持三个 ref。
+    expect(grid).toContain('new DocumentsPagePager(initialCursor, initialHasMore)');
     expect(grid).not.toContain('nextOffsetRef');
     // 首屏 prop 换新（refresh）时同步 reset：代次递增，在飞请求就此作废。
-    expect(grid).toContain('pager.reset(documents.length, initialHasMore)');
-    // 响应先验票再 append：过期整页丢弃，offset 只由当前代次推进。
+    expect(grid).toContain('pager.reset(initialCursor, initialHasMore)');
+    // 响应先验票再 append：过期整页丢弃，游标只由当前代次推进。
     expect(grid).toContain('if (!pager.complete(ticket, page)) return;');
     expect(grid.indexOf('pager.complete(ticket, page)')).toBeLessThan(
       grid.indexOf('appendDocumentsPage(current, page.documents)'),

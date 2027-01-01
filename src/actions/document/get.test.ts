@@ -225,18 +225,24 @@ describe('the other document list reads', () => {
     const second = await getRecentDocuments(2, 2);
     expect([...first, ...second].map((r) => r.id)).toEqual(all.slice(0, 4).map((r) => r.id));
 
-    const page = await getDocumentsPage(0, 2);
+    const page = await getDocumentsPage(null, 2);
     expect(page.documents.map((r) => r.id)).toEqual(first.map((r) => r.id));
     expect(page.hasMore).toBe(all.length > 2);
+    // 游标续页与 offset 第二页同序，且不重复首屏。
+    if (page.nextCursor) {
+      const next = await getDocumentsPage(page.nextCursor, 2);
+      expect(next.documents.map((r) => r.id)).toEqual(second.map((r) => r.id));
+    }
     for (const row of page.documents) {
       expect(row.previewSrc).toContain('/api/render/document_preview/v1/');
     }
 
-    const beyond = await getDocumentsPage(10_000, 48);
-    expect(beyond).toEqual({ documents: [], hasMore: false });
+    // 游标锚在远古时刻：其后没有文档，空页且无下一游标。
+    const beyond = await getDocumentsPage('1970-01-01T00:00:00.000Z|zzz', 48);
+    expect(beyond).toEqual({ documents: [], hasMore: false, nextCursor: null });
 
-    // 客户端传来的 offset/limit 不可信：负数与超大 limit 被夹紧而不是原样进查询。
-    const clamped = await getDocumentsPage(-5, 100_000);
+    // 客户端传来的 cursor/limit 不可信：坏游标当首屏、超大 limit 被夹紧。
+    const clamped = await getDocumentsPage('not-a-cursor', 100_000);
     expect(clamped.documents.length).toBe(all.length);
     expect(clamped.hasMore).toBe(false);
 

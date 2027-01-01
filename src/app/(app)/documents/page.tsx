@@ -17,7 +17,7 @@ export default async function DocumentsPage() {
   // 首屏只取一批（此前写死最近 8 篇，千篇量级的账号也只看得到 8 张卡）；
   // 之后由 SortableDocGrid 滚动/按钮增量取下一批，排序与多选作用于已加载全部。
   const [firstPage, folders] = await Promise.all([
-    getDocumentsPage(0, DOCUMENTS_PAGE_SIZE),
+    getDocumentsPage(null, DOCUMENTS_PAGE_SIZE),
     getFolders(),
   ]);
   const recentDocs = firstPage.documents;
@@ -46,7 +46,7 @@ export default async function DocumentsPage() {
             y=200，首屏因此少一整行卡片。 */}
         <section>
           {recentDocs.length > 0 ? (
-            <SortableDocGrid documents={recentDocs} folders={folderNodes} now={now} initialHasMore={firstPage.hasMore} />
+            <SortableDocGrid documents={recentDocs} folders={folderNodes} now={now} initialHasMore={firstPage.hasMore} initialCursor={firstPage.nextCursor} />
           ) : (
             <div className="rounded-lg border border-dashed border-border p-8 text-center">
               {/* G320：官方那句带 `<br/>`（`onboarding.welcome.to.craft.desc`），走 RichText

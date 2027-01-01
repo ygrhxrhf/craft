@@ -20,16 +20,42 @@ type SyncRecord = {
   data?: Record<string, unknown>;
 };
 
-async function fetchSyncRecords(request: APIRequestContext, table: string): Promise<SyncRecord[]> {
-  const resp = await request.get('/api/v1/sync?limit=1000');
-  if (!resp.ok()) throw new Error(`sync API ${resp.status()}`);
-  const body = await resp.json();
-  const records: SyncRecord[] = Array.isArray(body.records) ? body.records : [];
-  return records.filter((r) => r.table === table && r.op === 'upsert');
+/**
+ * 拉全量 sync 记录：单页上限 1000 条，hasMore 时带服务端返回的 cursor
+ * 以 `since` 续传翻页，直到翻完或 predicate 命中（提前停，免得大账号
+ * 每轮轮询都把全量翻一遍）。页数设上限防 cursor 不推进时死循环——
+ * 超限就把已拿到的返回，判据不满足时由外层 toPass 超时报出。
+ */
+async function fetchSyncRecords(
+  request: APIRequestContext,
+  table: string,
+  predicate?: (records: SyncRecord[]) => boolean,
+): Promise<SyncRecord[]> {
+  const matched: SyncRecord[] = [];
+  let since: string | null = null;
+  for (let page = 0; page < 100; page++) {
+    const url =
+      since === null
+        ? '/api/v1/sync?limit=1000'
+        : `/api/v1/sync?limit=1000&since=${encodeURIComponent(since)}`;
+    const resp = await request.get(url);
+    if (!resp.ok()) throw new Error(`sync API ${resp.status()}`);
+    const body: { records?: unknown; hasMore?: unknown; cursor?: unknown } =
+      await resp.json();
+    const records: SyncRecord[] = Array.isArray(body.records) ? body.records : [];
+    matched.push(...records.filter((r) => r.table === table && r.op === 'upsert'));
+    if (predicate?.(matched)) return matched;
+    if (!body.hasMore || typeof body.cursor !== 'string' || body.cursor === since) break;
+    since = body.cursor;
+  }
+  return matched;
 }
 
-async function fetchDocumentRecords(request: APIRequestContext): Promise<SyncRecord[]> {
-  return fetchSyncRecords(request, 'document');
+async function fetchDocumentRecords(
+  request: APIRequestContext,
+  predicate?: (records: SyncRecord[]) => boolean,
+): Promise<SyncRecord[]> {
+  return fetchSyncRecords(request, 'document', predicate);
 }
 
 /**
@@ -41,7 +67,9 @@ export async function waitForTitlePersisted(
   timeout = 30_000
 ): Promise<void> {
   await expect(async () => {
-    const docs = await fetchDocumentRecords(request);
+    const docs = await fetchDocumentRecords(request, (records) =>
+      records.some((d) => d.data?.title === title),
+    );
     if (!docs.some((d) => d.data?.title === title)) {
       throw new Error('title not persisted yet');
     }
@@ -65,7 +93,9 @@ export async function waitForContentPersisted(
 ): Promise<void> {
   void marker;
   await expect(async () => {
-    const docs = await fetchDocumentRecords(request);
+    const docs = await fetchDocumentRecords(request, (records) =>
+      records.some((d) => d.id === documentId),
+    );
     if (!docs.some((d) => d.id === documentId)) {
       throw new Error('document row not persisted yet');
     }
@@ -89,7 +119,9 @@ export async function waitForSharePublished(
   timeout = 30_000
 ): Promise<void> {
   await expect(async () => {
-    const shares = await fetchSyncRecords(request, 'document_share');
+    const shares = await fetchSyncRecords(request, 'document_share', (records) =>
+      records.some((s) => s.data?.documentId === documentId && s.data?.isPublished === true),
+    );
     const mine = shares.filter((s) => s.data?.documentId === documentId);
     if (!mine.some((s) => s.data?.isPublished === true)) {
       throw new Error('share not published on server yet');

@@ -121,3 +121,21 @@ describe('G901/G896/G1026 list and move key wiring', () => {
     expect(source).not.toContain('editor.view.dispatch(tr);');
   });
 });
+
+/**
+ * 文档内待办勾选：面板标注的 Ctrl-Alt-T / Ctrl-/ 必须真能切光标行勾选，
+ * 切换所有折叠改走 Ctrl-Alt-F（TOGGLE_TOGGLES），不再有内联分支抢 Ctrl-Alt-T。
+ */
+describe('待办勾选快捷键接线', () => {
+  const source = readFileSync(new URL('./craft-keymap.ts', import.meta.url), 'utf8');
+
+  it('SET_COMPLETED 与 SET_COMPLETED_SLASH 分派到勾选切换', () => {
+    expect(source).toContain("id === 'SET_COMPLETED' || id === 'SET_COMPLETED_SLASH'");
+    expect(source).toContain('toggleTaskCheckedAtSelection(editor.state, editor.view.dispatch)');
+  });
+
+  it('折叠切换走 keymap 表分派，没有内联 Ctrl-Alt-T 分支', () => {
+    expect(source).toContain("id === 'TOGGLE_TOGGLES'");
+    expect(source).not.toContain("event.key.toLowerCase() === 't'");
+  });
+});

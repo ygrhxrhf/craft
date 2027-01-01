@@ -15,12 +15,14 @@ const { getDb } = await import('@/prisma/db');
 const {
   getDocuments,
   getDeletedDocuments,
+  getDocumentsPage,
   getFavoriteDocuments,
   getRecentDocuments,
   getSharedWithMeDocuments,
   getTemplateContent,
   getTemplates,
 } = await import('@/actions/document/get');
+const { DOCUMENTS_PAGE_MAX } = await import('@/lib/browse/documents-page');
 
 let db: Awaited<ReturnType<typeof getDb>>;
 let userId = '';
@@ -212,6 +214,40 @@ describe('the other document list reads', () => {
       | undefined;
     expect(shared?.role).toBe('editor');
     expect(shared?.title).toBe('别人共享给我的文档');
+  });
+
+  it('「所有文档」分页：offset 切页拼回全量顺序，hasMore 与预览 URL 一并给出', async () => {
+    // 本账号至少有自有文档 + 模板 + 别人共享的一篇（getRecentDocuments 不排除模板）。
+    const all = await getRecentDocuments(10, 0);
+    expect(all.length).toBeGreaterThanOrEqual(3);
+
+    const first = await getRecentDocuments(2, 0);
+    const second = await getRecentDocuments(2, 2);
+    expect([...first, ...second].map((r) => r.id)).toEqual(all.slice(0, 4).map((r) => r.id));
+
+    const page = await getDocumentsPage(0, 2);
+    expect(page.documents.map((r) => r.id)).toEqual(first.map((r) => r.id));
+    expect(page.hasMore).toBe(all.length > 2);
+    for (const row of page.documents) {
+      expect(row.previewSrc).toContain('/api/render/document_preview/v1/');
+    }
+
+    const beyond = await getDocumentsPage(10_000, 48);
+    expect(beyond).toEqual({ documents: [], hasMore: false });
+
+    // 客户端传来的 offset/limit 不可信：负数与超大 limit 被夹紧而不是原样进查询。
+    const clamped = await getDocumentsPage(-5, 100_000);
+    expect(clamped.documents.length).toBe(all.length);
+    expect(clamped.hasMore).toBe(false);
+
+    // getRecentDocuments 本身也是 'use server' 导出、可被客户端直调，同口径夹紧：
+    // 超大 limit 夹到上限、负 offset 夹到 0，与显式传上限的结果一致；
+    // limit 0/负数夹到 1（与 getDocumentsPage 一致），不再原样进查询。
+    const atMax = await getRecentDocuments(DOCUMENTS_PAGE_MAX, 0);
+    const clampedRecent = await getRecentDocuments(100_000, -5);
+    expect(clampedRecent.map((r) => r.id)).toEqual(atMax.map((r) => r.id));
+    expect((await getRecentDocuments(0, 0)).length).toBe(1);
+    expect((await getRecentDocuments(-3, 0)).length).toBe(1);
   });
 
   it('getSharedWithMeDocuments returns the grant rows with the owner name (G955)', async () => {

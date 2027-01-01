@@ -1,11 +1,11 @@
 import { redirect } from 'next/navigation';
 import { auth } from '@/lib/auth/auth';
-import { getRecentDocuments } from '@/actions/document/get';
+import { getDocumentsPage } from '@/actions/document/get';
 import { getFolders } from '@/actions/folder/get';
 import { AppPageContainer } from '@/components/app/AppPageContainer';
 import { AppPageHeader } from '@/components/app/AppPageHeader';
 import { SortableDocGrid } from '@/components/document/SortableDocGrid';
-import { buildPreviewSrc } from '@/lib/preview/signature';
+import { DOCUMENTS_PAGE_SIZE } from '@/lib/browse/documents-page';
 import { RichText } from '@/components/ui/rich-text';
 import { ONBOARDING_DESC, ONBOARDING_DESC2, ONBOARDING_WELCOME } from '@/lib/i18n/onboarding-copy';
 import { requestNow } from '@/lib/app/request-clock';
@@ -14,7 +14,13 @@ export default async function DocumentsPage() {
   const session = await auth();
   if (!session?.user?.id) redirect('/login');
 
-  const [recentDocs, folders] = await Promise.all([getRecentDocuments(8), getFolders()]);
+  // 首屏只取一批（此前写死最近 8 篇，千篇量级的账号也只看得到 8 张卡）；
+  // 之后由 SortableDocGrid 滚动/按钮增量取下一批，排序与多选作用于已加载全部。
+  const [firstPage, folders] = await Promise.all([
+    getDocumentsPage(0, DOCUMENTS_PAGE_SIZE),
+    getFolders(),
+  ]);
+  const recentDocs = firstPage.documents;
 
   // G250：卡片头第二行是**位置面包屑**（📁 日记 •）。这里按每篇文档解出祖先链（无祖先退到它所在
   //   文件夹、再退到「未分类」），卡片只负责渲染，不自己查库。
@@ -40,7 +46,7 @@ export default async function DocumentsPage() {
             y=200，首屏因此少一整行卡片。 */}
         <section>
           {recentDocs.length > 0 ? (
-            <SortableDocGrid documents={recentDocs.map((doc) => ({ ...doc, previewSrc: buildPreviewSrc(doc) }))} folders={folderNodes} now={now} />
+            <SortableDocGrid documents={recentDocs} folders={folderNodes} now={now} initialHasMore={firstPage.hasMore} />
           ) : (
             <div className="rounded-lg border border-dashed border-border p-8 text-center">
               {/* G320：官方那句带 `<br/>`（`onboarding.welcome.to.craft.desc`），走 RichText

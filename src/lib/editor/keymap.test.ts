@@ -102,6 +102,13 @@ describe('display strings match the collected ones character for character', () 
     ['SET_CANCELLED', 'win', 'Ctrl-Alt-Shift-T'],
     ['SET_CANCELLED_SLASH', 'mac', '⌘ ⌥ /'],
     ['SET_CANCELLED_SLASH', 'win', ''],
+    // 文档内待办勾选占面板标注的两枚键；切换所有折叠改到 Ctrl-Alt-F，不再抢 Ctrl-Alt-T。
+    ['SET_COMPLETED', 'mac', '⌘ ⌥ T'],
+    ['SET_COMPLETED', 'win', 'Ctrl-Alt-T'],
+    ['SET_COMPLETED_SLASH', 'mac', '⌘ /'],
+    ['SET_COMPLETED_SLASH', 'win', 'Ctrl-/'],
+    ['TOGGLE_TOGGLES', 'mac', '⌘ ⌥ F'],
+    ['TOGGLE_TOGGLES', 'win', 'Ctrl-Alt-F'],
   ];
 
   it.each(expected)('%s on %s prints %s', (id, platform, text) => {

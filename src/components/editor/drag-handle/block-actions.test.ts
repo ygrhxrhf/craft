@@ -19,6 +19,7 @@ import {
   resolveBlockReminder,
   setTaskCancelled,
   toggleTaskCancelledAtSelection,
+  toggleTaskCheckedAtSelection,
   taskItemTarget,
   blockLinkFor,
   blockMenuItems,
@@ -793,6 +794,33 @@ describe('取消＝同一枚轴上的第三档（G52）', () => {
     const prose = stateWith(['甲']);
     const dispatched: Transaction[] = [];
     expect(toggleTaskCancelledAtSelection(prose, (tr) => dispatched.push(tr), CANCEL_AT)).toBe(false);
+    expect(dispatched).toEqual([]);
+  });
+
+  it('键盘勾选：只切光标那一行，已取消行回到未勾选而非完成，非任务行返回 false', () => {
+    const nested = nestedTasks(['甲', '乙'], 1);
+    const done = runState(nested, (d) => {
+      if (!toggleTaskCheckedAtSelection(nested, d)) throw new Error('键被吃掉了');
+    });
+    expect(done.doc.child(1).child(0).attrs.checked).toBeFalsy();
+    expect(done.doc.child(1).child(1).attrs.checked).toBe(true);
+    // 再按一次取消勾选。
+    const undone = runState(done, (d) => toggleTaskCheckedAtSelection(done, d));
+    expect(undone.doc.child(1).child(1).attrs.checked).toBe(false);
+
+    // 三值循环：已取消 → 未勾选（tasks.md:12），不许直接跳到完成。
+    const cancelled = flatTask({ cancelled: true, cancelledAt: CANCEL_AT.toISOString() });
+    const withCaret = EditorState.create({
+      schema,
+      doc: cancelled.doc,
+      selection: TextSelection.near(cancelled.doc.resolve(1)),
+    });
+    const back = runState(withCaret, (d) => toggleTaskCheckedAtSelection(withCaret, d));
+    expect(back.doc.child(0).attrs).toMatchObject({ checked: false, cancelled: false, cancelledAt: null });
+
+    const prose = stateWith(['甲']);
+    const dispatched: Transaction[] = [];
+    expect(toggleTaskCheckedAtSelection(prose, (tr) => dispatched.push(tr))).toBe(false);
     expect(dispatched).toEqual([]);
   });
 

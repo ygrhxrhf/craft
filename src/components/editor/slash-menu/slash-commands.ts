@@ -58,7 +58,7 @@ import type { Editor } from '@tiptap/react';
 import type { ComponentType } from 'react';
 import { readDefaultLanguage, readDefaultTheme } from '@/lib/editor/code-preferences';
 import { parseTableShortcut, type TableShortcutSize } from '@/lib/editor/nx-m-table';
-import { ALIGNMENT_CONTROLS, decorationAt } from '@/lib/editor/format-commands';
+import { ALIGNMENT_CONTROLS, FONT_CONTROLS, decorationAt } from '@/lib/editor/format-commands';
 import { toggledDecoration } from '@/lib/editor/style-keys';
 import { clampIndent, indentTargets } from '@/lib/editor/block-indent';
 import { topLevelIndexOf } from '@/lib/editor/block-move';
@@ -80,7 +80,28 @@ export interface SlashCommand {
   icon: ComponentType<{ className?: string }>;
   keywords: string[];
   category: string;
+  /**
+   * 格式类命令（颜色/字体/对齐/文字格式/装饰/缩进/取消样式）：作用于当前选区或块属性，
+   * 不是插入内容。斜杠菜单里 `range` 是 `/query` 文本、照删；命令面板里 `range` 却是
+   * 用户选区，删掉就把选中文字没了（setColor 本该作用于选区）。面板调用时据此传折叠
+   * range（见 `paletteCommandRange`），命令里的 `deleteRange` 成空操作、选区保留。
+   */
+  appliesToSelection?: boolean;
   command: (editor: Editor, range: { from: number; to: number }) => void;
+}
+
+/**
+ * 命令面板调用斜杠命令时该传的 range：插入类以当前选区为替换范围；格式类
+ * （`appliesToSelection`）传选区起点的折叠 range，免得 `deleteRange` 删掉选中文字，
+ * 格式命令随后作用于仍保留的选区。
+ */
+export function paletteCommandRange(
+  command: Pick<SlashCommand, 'appliesToSelection'>,
+  selection: { from: number; to: number },
+): { from: number; to: number } {
+  return command.appliesToSelection
+    ? { from: selection.from, to: selection.from }
+    : { from: selection.from, to: selection.to };
 }
 
 import { useTaskDateMenuStore } from '@/lib/store/use-task-date-menu-store';
@@ -156,7 +177,7 @@ export const slashCommands: SlashCommand[] = [
     name: '待办列表',
     description: '可勾选的任务列表',
     icon: CheckSquare,
-    keywords: ['todo', 'task', 'checkbox', '待办', '任务', '清单'],
+    keywords: ['todo', 'task', 'checkbox', 'checklist', 'list', '待办', '任务', '清单'],
     category: '列表',
     command: (editor, range) => {
       editor.chain().focus().deleteRange(range).toggleTaskList().run();
@@ -194,7 +215,7 @@ export const slashCommands: SlashCommand[] = [
     name: '折叠列表',
     description: '可展开/折叠的内容',
     icon: ChevronRight,
-    keywords: ['toggle', 'collapse', 'fold', '折叠', '展开'],
+    keywords: ['toggle', 'collapse', 'fold', 'list', '折叠', '展开'],
     category: '列表',
     command: (editor, range) => {
       editor.chain().focus().deleteRange(range).setToggleBlock().run();
@@ -778,6 +799,7 @@ for (const control of ALIGNMENT_CONTROLS) {
     // 官方那四项的名字都要能被「对齐」这一个词筛出来。
     keywords: ['align', 'alignment', '对齐', control.label],
     category: '对齐',
+    appliesToSelection: true,
     command: (editor, range) => {
       editor.chain().focus().deleteRange(range).setTextAlign(control.value!).run();
     },
@@ -795,10 +817,72 @@ slashCommands.push({
   icon: Palette,
   keywords: ['color', 'default', '颜色', '默认颜色', '清除颜色'],
   category: '颜色',
+  appliesToSelection: true,
   command: (editor, range) => {
     editor.chain().focus().deleteRange(range).unsetColor().run();
   },
 });
+
+/**
+ * 颜色档（官方名册「颜色」组除默认外的十一档）：本地能力本就在右侧格式面板的色板里
+ * （`FormatTab` 的 `setColor`），斜杠菜单此前只有「默认颜色」一档、其余置灰。
+ * 色值取 FormatTab 十色板按色名对位；橄榄绿与粉色不在那十色里，补同饱和度的两色。
+ * 每档 keywords 带英文色名与「颜色/color」，`/red`、`/颜色` 都能筛到。
+ */
+const COLOR_SLASH_TIERS: ReadonlyArray<{ name: string; hex: string; keywords: string[] }> = [
+  { name: '灰色', hex: '#687485', keywords: ['gray', 'grey'] },
+  { name: '浅灰色', hex: '#9fa4a9', keywords: ['light gray', 'light grey'] },
+  { name: '海军蓝', hex: '#0300f5', keywords: ['navy', 'navy blue'] },
+  { name: '海洋蓝', hex: '#53b7e0', keywords: ['ocean', 'ocean blue', 'blue'] },
+  { name: '绿色', hex: '#5bc78b', keywords: ['green'] },
+  { name: '橄榄绿', hex: '#7a8b2f', keywords: ['olive', 'olive green'] },
+  { name: '粉色', hex: '#e56ba1', keywords: ['pink'] },
+  { name: '紫色', hex: '#b425f6', keywords: ['purple'] },
+  { name: '红色', hex: '#db3035', keywords: ['red'] },
+  { name: '棕色', hex: '#7e5019', keywords: ['brown'] },
+  { name: '橙色', hex: '#f09737', keywords: ['orange'] },
+];
+
+for (const tier of COLOR_SLASH_TIERS) {
+  slashCommands.push({
+    name: tier.name,
+    description: `把文字颜色设为${tier.name}`,
+    icon: Palette,
+    keywords: [...tier.keywords, 'color', '颜色', tier.name],
+    category: '颜色',
+    appliesToSelection: true,
+    command: (editor, range) => {
+      editor.chain().focus().deleteRange(range).setColor(tier.hex).run();
+    },
+  });
+}
+
+/**
+ * 字体档（官方名册「字体」组四档）：走 BlockFont 扩展的 `setBlockFont`，档位 id 从
+ * `FONT_CONTROLS` 派生（与格式面板同一张表，不另抄一份）；官方斜杠组没有 System 档，不收。
+ */
+const FONT_SLASH_KEYWORDS: Readonly<Record<string, string[]>> = {
+  默认字体: ['default font', 'font', '字体', '默认字体'],
+  Serif: ['serif', 'font', '字体'],
+  Mono: ['mono', 'monospace', 'font', '字体'],
+  Round: ['round', 'rounded', 'font', '字体'],
+};
+
+for (const control of FONT_CONTROLS) {
+  const keywords = FONT_SLASH_KEYWORDS[control.label];
+  if (!keywords) continue;
+  slashCommands.push({
+    name: control.label,
+    description: control.id === null ? '清除块字体，恢复默认' : `把当前块字体设为 ${control.label}`,
+    icon: Type,
+    keywords,
+    category: '字体',
+    appliesToSelection: true,
+    command: (editor, range) => {
+      editor.chain().focus().deleteRange(range).setBlockFont(control.id).run();
+    },
+  });
+}
 
 /**
  * G336：快捷面板里 `12x3` 这种输入本身就是一条候选。只在真解析成尺寸时多给这一条，
@@ -867,6 +951,7 @@ slashCommands.push(
     icon: Square,
     keywords: ['block decoration', '块', '装饰'],
     category: '装饰',
+    appliesToSelection: true,
     command: (editor, range) => {
       editor.chain().focus().deleteRange(range).run();
       const current = decorationAt(editor.state).block;
@@ -879,6 +964,7 @@ slashCommands.push(
     icon: Focus,
     keywords: ['focus decoration', '焦点', '装饰'],
     category: '装饰',
+    appliesToSelection: true,
     command: (editor, range) => {
       editor.chain().focus().deleteRange(range).run();
       const current = decorationAt(editor.state).focus;
@@ -891,14 +977,16 @@ slashCommands.push(
     icon: IndentIncrease,
     keywords: ['indent', '缩进'],
     category: '缩进',
+    appliesToSelection: true,
     command: (editor, range) => stepIndent(editor, range, 1),
   },
   {
     name: '减少缩进',
     description: '减少当前块的缩进',
     icon: IndentDecrease,
-    keywords: ['outdent', '减少缩进', '缩进'],
+    keywords: ['outdent', 'indent', '减少缩进', '缩进'],
     category: '缩进',
+    appliesToSelection: true,
     command: (editor, range) => stepIndent(editor, range, -1),
   },
   {
@@ -907,6 +995,7 @@ slashCommands.push(
     icon: Bold,
     keywords: ['bold', '粗体', '加粗'],
     category: '文字格式',
+    appliesToSelection: true,
     command: (editor, range) => {
       editor.chain().focus().deleteRange(range).toggleBold().run();
     },
@@ -917,6 +1006,7 @@ slashCommands.push(
     icon: Italic,
     keywords: ['italic', '斜体'],
     category: '文字格式',
+    appliesToSelection: true,
     command: (editor, range) => {
       editor.chain().focus().deleteRange(range).toggleItalic().run();
     },
@@ -927,6 +1017,7 @@ slashCommands.push(
     icon: Strikethrough,
     keywords: ['strike', 'strikethrough', '删除线'],
     category: '文字格式',
+    appliesToSelection: true,
     command: (editor, range) => {
       editor.chain().focus().deleteRange(range).toggleStrike().run();
     },
@@ -937,6 +1028,7 @@ slashCommands.push(
     icon: Code,
     keywords: ['inline code', '代码'],
     category: '文字格式',
+    appliesToSelection: true,
     command: (editor, range) => {
       editor.chain().focus().deleteRange(range).toggleCode().run();
     },
@@ -977,6 +1069,7 @@ slashCommands.push(
     icon: Eraser,
     keywords: ['clear style', '清除样式', '取消样式'],
     category: '官方名册',
+    appliesToSelection: true,
     command: (editor, range) => {
       editor.chain().focus().deleteRange(range).unsetAllMarks().clearNodes().run();
     },

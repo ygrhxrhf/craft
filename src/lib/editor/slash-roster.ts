@@ -59,17 +59,17 @@ export const OFFICIAL_SLASH_ENTRIES: readonly SlashRosterEntry[] = [
     label: '颜色',
     children: [
       { label: '默认颜色', command: '默认颜色' },
-      { label: '灰色', command: null },
-      { label: '浅灰色', command: null },
-      { label: '海军蓝', command: null },
-      { label: '海洋蓝', command: null },
-      { label: '绿色', command: null },
-      { label: '橄榄绿', command: null },
-      { label: '粉色', command: null },
-      { label: '紫色', command: null },
-      { label: '红色', command: null },
-      { label: '棕色', command: null },
-      { label: '橙色', command: null },
+      { label: '灰色', command: '灰色' },
+      { label: '浅灰色', command: '浅灰色' },
+      { label: '海军蓝', command: '海军蓝' },
+      { label: '海洋蓝', command: '海洋蓝' },
+      { label: '绿色', command: '绿色' },
+      { label: '橄榄绿', command: '橄榄绿' },
+      { label: '粉色', command: '粉色' },
+      { label: '紫色', command: '紫色' },
+      { label: '红色', command: '红色' },
+      { label: '棕色', command: '棕色' },
+      { label: '橙色', command: '橙色' },
     ],
   },
   {
@@ -91,10 +91,10 @@ export const OFFICIAL_SLASH_ENTRIES: readonly SlashRosterEntry[] = [
   {
     label: '字体',
     children: [
-      { label: '默认字体', command: null },
-      { label: 'Serif', command: null },
-      { label: 'Mono', command: null },
-      { label: 'Round', command: null },
+      { label: '默认字体', command: '默认字体' },
+      { label: 'Serif', command: 'Serif' },
+      { label: 'Mono', command: 'Mono' },
+      { label: 'Round', command: 'Round' },
     ],
   },
   {
@@ -239,47 +239,128 @@ export function childRows(entryLabel: string, extraCommands: readonly string[]):
   }));
 }
 
-export interface ExtraCommandMatch {
+export interface SlashCommandMatch {
   name: string;
   description: string;
   keywords: readonly string[];
 }
 
+/** 旧名保留：过滤入参现在是全部命令元数据，不再只是「更多」桶。 */
+export type ExtraCommandMatch = SlashCommandMatch;
+
 /**
- * 过滤（官方机制）：对**第二段子项与叶子的名字**做子串匹配——分组入口本身不参赛，
- * 所以「文本样式」回 0、「列表」回五个含「列表」的子项、「插入表格」只回「插入表格集合」。
- * 本地「更多」桶里的命令另按 名字/描述/关键词 匹配（本增项的本地扩展）。
+ * 一行能不能被键盘选中：分组入口（drill）、返回行与已接线命令可选；
+ * 置灰行（`command: null`）不可选——导航跳过它，Enter 就不会静默吞在置灰行上。
  */
-export function filterRows(query: string, extraCommands: readonly ExtraCommandMatch[]): SlashRow[] {
+export function isSelectableRow(row: SlashRow): boolean {
+  return Boolean(row.drill) || row.kind === 'back' || row.command !== null;
+}
+
+/** 首个可选行下标；全置灰/空表回 -1。 */
+export function firstSelectableIndex(rows: readonly SlashRow[]): number {
+  return rows.findIndex(isSelectableRow);
+}
+
+/** 沿 delta 移动一格并跳过置灰行（循环）；无可选行时停在原地。 */
+export function nextSelectableIndex(rows: readonly SlashRow[], current: number, delta: 1 | -1): number {
+  if (rows.length === 0) return 0;
+  for (let step = 1; step <= rows.length; step += 1) {
+    const index = (((current + delta * step) % rows.length) + rows.length) % rows.length;
+    if (isSelectableRow(rows[index])) return index;
+  }
+  return Math.min(Math.max(current, 0), rows.length - 1);
+}
+
+/**
+ * 关键词子串命中：英文查询要求落在词首（`inline code` 的 `code` 算，`unordered`/
+ * `ordered` 里的 `red` 不算——否则 `/red` 会把两个列表带出来当噪声）；中文没有词界，
+ * 子串即命中（`取消列表` 里的 `列表`）。
+ */
+function keywordSubstringHit(needle: string, keyword: string): boolean {
+  if (/[^\x00-\x7f]/.test(needle)) return keyword.includes(needle);
+  for (let at = keyword.indexOf(needle); at !== -1; at = keyword.indexOf(needle, at + 1)) {
+    if (at === 0 || !/[a-z0-9]/.test(keyword[at - 1])) return true;
+  }
+  return false;
+}
+
+/**
+ * 命中档位（小者靠前）：标签精确 > 关键词精确 > 前缀 > 标签子串 > 关键词词首子串 >
+ * 命令名子串。这样 `/code` 首项是关键词精确命中的「插入代码区块」，不是子串命中的
+ * 行内「代码」；`/表格` 首项是标签精确的「表格」，不是关键词精确的尺寸子项 2x2。
+ * 精确档内再按行别分先后（叶子主项 > 子项 > 「更多」桶，见 filterRows 排序），
+ * `/table` 首项因此是叶子「插入表格集合」而非尺寸子项；其余同档保持名册原序。
+ */
+function matchRank(needle: string, label: string, meta: SlashCommandMatch | undefined): number | null {
+  const lowerLabel = label.toLowerCase();
+  const keywords = (meta?.keywords ?? []).map((keyword) => keyword.toLowerCase());
+  if (lowerLabel === needle) return 0;
+  if (keywords.includes(needle)) return 1;
+  if (lowerLabel.startsWith(needle) || keywords.some((keyword) => keyword.startsWith(needle))) return 2;
+  if (lowerLabel.includes(needle)) return 3;
+  if (keywords.some((keyword) => keywordSubstringHit(needle, keyword))) return 4;
+  if (meta && meta.name.toLowerCase().includes(needle)) return 5;
+  return null;
+}
+
+/**
+ * 过滤：分组入口本身不参赛（官方机制——「文本样式」回 0、「列表」回五个含「列表」的子项），
+ * 但第二段子项与叶子除名字子串外，还按其本地命令的 `keywords` 匹配（自用搜索增项：
+ * `/todo`→待办列表、`/h1`→标题、`/code`→插入代码区块）。入参传**全部**命令元数据；
+ * 名册已覆盖的命令只以名册行出现，不再在「更多」桶重复，未覆盖的本地命令仍按
+ * 名字/描述/关键词匹配。描述不参与名册行匹配（否则「插入表格」会把八个尺寸全带出来）。
+ */
+export function filterRows(query: string, commands: readonly SlashCommandMatch[]): SlashRow[] {
   const needle = query.toLowerCase().trim();
   if (!needle) return [];
-  const rows: SlashRow[] = [];
+  const metaByName = new Map(commands.map((command) => [command.name, command]));
+  const ranked: Array<{ row: SlashRow; rank: number; order: number }> = [];
+  let order = 0;
   for (const entry of OFFICIAL_SLASH_ENTRIES) {
     if (entry.leaf !== undefined) {
-      if (entry.label.toLowerCase().includes(needle)) {
-        rows.push({ id: `leaf-${entry.label}`, label: entry.label, kind: 'leaf', command: entry.leaf });
+      const rank = matchRank(needle, entry.label, entry.leaf ? metaByName.get(entry.leaf) : undefined);
+      if (rank !== null) {
+        ranked.push({
+          row: { id: `leaf-${entry.label}`, label: entry.label, kind: 'leaf', command: entry.leaf },
+          rank,
+          order: order++,
+        });
       }
       continue;
     }
     for (const child of entry.children ?? []) {
-      if (child.label.toLowerCase().includes(needle)) {
-        rows.push({
-          id: `hit-${entry.label}-${child.label}-${rows.length}`,
-          label: child.label,
-          kind: 'child',
-          command: child.command,
+      const rank = matchRank(needle, child.label, child.command ? metaByName.get(child.command) : undefined);
+      if (rank !== null) {
+        ranked.push({
+          row: {
+            id: `hit-${entry.label}-${child.label}-${order}`,
+            label: child.label,
+            kind: 'child',
+            command: child.command,
+          },
+          rank,
+          order: order++,
         });
       }
     }
   }
-  for (const command of extraCommands) {
-    const hit =
-      command.name.toLowerCase().includes(needle) ||
-      command.description.toLowerCase().includes(needle) ||
-      command.keywords.some((keyword) => keyword.toLowerCase().includes(needle));
-    if (hit) {
-      rows.push({ id: `extra-hit-${command.name}`, label: command.name, kind: 'extra', command: command.name });
-    }
+  const consumed = consumedCommandNames();
+  for (const command of commands) {
+    if (consumed.has(command.name)) continue;
+    const rank = matchRank(needle, command.name, command);
+    const descriptionHit = command.description.toLowerCase().includes(needle);
+    if (rank === null && !descriptionHit) continue;
+    ranked.push({
+      row: { id: `extra-hit-${command.name}`, label: command.name, kind: 'extra', command: command.name },
+      rank: rank ?? 6,
+      order: order++,
+    });
   }
-  return rows;
+  // 精确档（标签/关键词精确）内叶子主项优先于子项、子项优先于「更多」桶：
+  // `/table` 的关键词精确命中里，「插入表格集合」是主项，2x2 等尺寸是子项。
+  const kindPriority = (hit: (typeof ranked)[number]) =>
+    hit.rank <= 1 ? (hit.row.kind === 'leaf' ? 0 : hit.row.kind === 'child' ? 1 : 2) : 0;
+  return ranked
+    .sort((a, b) => a.rank - b.rank || kindPriority(a) - kindPriority(b) || a.order - b.order)
+    .map((hit) => hit.row);
 }

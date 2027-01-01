@@ -79,3 +79,20 @@ describe('the subtitle line and the trash variant', () => {
     expect(source).toContain('onRestore(doc.id)');
   });
 });
+
+/**
+ * 暗色卡片白块：卡面此前写死 `bg-white`，暗色主题下整张卡是白块；预览图 URL 也不带主题，
+ * 服务端一直出白底 SVG。卡面改走 `--card` 主题变量（globals.css 浅/暗各一份），预览图按
+ * `<html>` 的 `.dark` 类改写成 theme=dark（端点已有暗色调色板）。
+ */
+describe('卡面与预览图跟随主题，不写死白色', () => {
+  it('卡面走 bg-card 主题变量，没有写死的 bg-white', () => {
+    expect(source).toContain('bg-card');
+    expect(source).not.toContain('bg-white');
+  });
+
+  it('预览图按当前暗色状态改写 URL', () => {
+    expect(source).toContain('previewSrcForTheme');
+    expect(source).toContain("classList.contains('dark')");
+  });
+});

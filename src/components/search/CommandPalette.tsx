@@ -14,7 +14,7 @@ import {
 } from '@/components/ui/command';
 import { useCommandPaletteStore } from '@/lib/store/use-command-palette-store';
 import { useActiveEditorStore } from '@/lib/store/use-active-editor-store';
-import { slashCommands } from '@/components/editor/slash-menu/slash-commands';
+import { paletteCommandRange, slashCommands } from '@/components/editor/slash-menu/slash-commands';
 import { commandEnabled, filterCommands, mergePaletteCommands, type PaletteCommand } from '@/lib/commands/registry';
 import { APP_COMMANDS } from '@/lib/commands/app-commands';
 import { OFFICIAL_COMMANDS } from '@/lib/commands/official-catalog';
@@ -59,8 +59,9 @@ const implementedCommands: PaletteCommand[] = [
     run: () => {
       const editor = useActiveEditorStore.getState().editor;
       if (!editor) return;
-      const { from, to } = editor.state.selection;
-      void command.command(editor, { from, to });
+      // 格式类命令（颜色/字体等）作用于选区本身：传折叠 range，选中文字不被
+      // deleteRange 删掉；插入类仍以选区为替换范围。
+      void command.command(editor, paletteCommandRange(command, editor.state.selection));
     },
   })),
   {

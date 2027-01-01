@@ -10,6 +10,7 @@ import {
   embedColumns,
   embedTitle,
   galleryCards,
+  galleryCoverOf,
   itemTitle,
   kanbanColumns,
   pickEmbedView,
@@ -173,6 +174,25 @@ describe('the collection embed body (G1614)', () => {
     expect(cards[0]).toMatchObject({ title: '海边', cover: 'https://x/y.png' });
     expect(cards[0].lines.map((line) => line.name)).toEqual(['封面', 'A', 'B']);
     expect(cards[1]).toMatchObject({ title: UNTITLED_ITEM, cover: null });
+  });
+
+  it('takes the cover from a media column under its official type name, and from legacy file', () => {
+    // G393: columns created now store type `media`; only pre-rename columns say `file`.
+    for (const type of ['media', 'file']) {
+      const columns = [property({ id: 'cover', type, name: '封面' })];
+      const row = item('i1', [{ propertyId: 'cover', value: { name: 'x.png', url: 'https://x/y.png' } }]);
+      expect(galleryCoverOf(columns, row)).toBe('https://x/y.png');
+    }
+    // A media value without a url does not block a later image-looking string.
+    const columns = [
+      property({ id: 'cover', type: 'media', name: '封面' }),
+      property({ id: 'link', type: 'url', name: '链接' }),
+    ];
+    const row = item('i2', [
+      { propertyId: 'cover', value: { name: 'x.png' } },
+      { propertyId: 'link', value: 'https://x/z.jpg' },
+    ]);
+    expect(galleryCoverOf(columns, row)).toBe('https://x/z.jpg');
   });
 
   it('falls back to the id prefix when a card has no title text', () => {

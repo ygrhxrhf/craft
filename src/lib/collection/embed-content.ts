@@ -242,8 +242,12 @@ export interface EmbedGalleryCard {
   lines: { name: string; text: string }[];
 }
 
-/** 封面与路由屏同一规则：第一个 `file` 的 `url`，否则第一个像图片地址的字符串。 */
-function coverOf(columns: readonly EmbedProperty[], item: EmbedItem): string | null {
+/**
+ * 画廊封面规则，嵌入画廊与路由屏 GalleryView 共用这一份：第一个媒体列的 `url`，
+ * 否则第一个像图片地址的字符串。媒体列新落库用官方名 `media`（G393），旧列仍是
+ * `file`，两名都认——只认 `file` 时新建的媒体列永远当不了封面。
+ */
+export function galleryCoverOf(columns: readonly EmbedProperty[], item: EmbedItem): string | null {
   for (const property of columns) {
     const value = parseCellValue(item.values?.find((entry) => entry.propertyId === property.id)?.value);
     if (property.type === 'file' || property.type === 'media') {
@@ -273,7 +277,7 @@ export function galleryCards(
     return {
       id: item.id,
       title: titleCell && !titleCell.blank ? titleCell.text : UNTITLED_ITEM,
-      cover: coverOf(columns, item),
+      cover: galleryCoverOf(columns, item),
       lines: rest.slice(0, 3).map((property) => {
         const cell = cellOf(property, item, columns);
         return { name: property.name, text: cell.text };

@@ -231,7 +231,9 @@ export const KEY_BINDINGS: KeyBinding[] = [
   { id: 'CARD', label: '卡片', group: 'editing', mac: chord({ metaKey: true, shiftKey: true }, 'l', 'KeyL'), win: chord({ ctrlKey: true, shiftKey: true }, 'l', 'KeyL') },
   { id: 'TODO_LIST', label: '待办', group: 'editing', mac: chord({ metaKey: true, altKey: true }, '6', 'Digit6'), win: chord({ ctrlKey: true, shiftKey: true }, '6', 'Digit6') },
   { id: 'TOGGLE_LIST', label: '列表', group: 'editing', mac: chord({ metaKey: true, altKey: true }, '7', 'Digit7'), win: chord({ ctrlKey: true, shiftKey: true }, '7', 'Digit7') },
-  { id: 'TOGGLE_TOGGLES', label: '切换所有折叠块', group: 'editing', mac: chord({ metaKey: true, altKey: true }, 't', 'KeyT'), win: chord({ ctrlKey: true, altKey: true }, 't', 'KeyT') },
+  // 切换所有折叠块改到 Ctrl/⌘-Alt-F（fold）：Ctrl-Alt-T 是面板标注的「将任务标记为已完成」，
+  // 此前被折叠切换抢走，文档里按它只折叠不勾选。
+  { id: 'TOGGLE_TOGGLES', label: '切换所有折叠块', group: 'editing', mac: chord({ metaKey: true, altKey: true }, 'f', 'KeyF'), win: chord({ ctrlKey: true, altKey: true }, 'f', 'KeyF') },
   // G1622：面板「在表格中」组首四条（逐字取采集面）。
   { id: 'TABLE_CLEAR_CELL', label: '清除单元格内容', group: 'tables', mac: chord({ metaKey: true }, 'Backspace', 'Backspace'), win: chord({ ctrlKey: true }, 'Backspace', 'Backspace') },
   { id: 'TABLE_ROW_BEFORE', label: '在前面添加行', group: 'tables', mac: chord({ metaKey: true, shiftKey: true }, 'Enter', 'Enter'), win: chord({ ctrlKey: true, shiftKey: true }, 'Enter', 'Enter') },
@@ -247,6 +249,10 @@ export const KEY_BINDINGS: KeyBinding[] = [
   // 表 A 的两枚「标记取消」（keyboard.md:116-117）。它们收在编辑组：官方表 D 把它们列在
   // 「任务」大类，但那是*全局*命令面板的分类，本地这套分组名来自面板的**上下文**六档，
   // `taskViews` 指的是"只在任务视图里生效"的键位——这两枚在文档正文里就该生效，不是视图专属。
+  // 文档内待办勾选（面板「将任务标记为已完成」）：主键 Ctrl/⌘-Alt-T，别名 Ctrl/⌘-/。
+  // 与标记取消同族、只差 Shift；作用在光标所在任务行，非任务行不吃键。
+  { id: 'SET_COMPLETED', label: '将任务标记为已完成', group: 'editing', mac: chord({ metaKey: true, altKey: true }, 't', 'KeyT'), win: chord({ ctrlKey: true, altKey: true }, 't', 'KeyT') },
+  { id: 'SET_COMPLETED_SLASH', label: '将任务标记为已完成', group: 'editing', mac: chord({ metaKey: true }, '/', 'Slash'), win: chord({ ctrlKey: true }, '/', 'Slash') },
   { id: 'SET_CANCELLED', label: '标记取消', group: 'editing', mac: chord({ metaKey: true, altKey: true, shiftKey: true }, 't', 'KeyT'), win: chord({ ctrlKey: true, altKey: true, shiftKey: true }, 't', 'KeyT') },
   // Mac 专用第二条通路（keyboard.md:117＝QM 屏蔽 Windows），Windows 侧是显式不绑。
   { id: 'SET_CANCELLED_SLASH', label: '标记取消', group: 'editing', mac: chord({ metaKey: true, altKey: true }, '/', 'Slash'), win: null },

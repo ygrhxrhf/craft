@@ -134,6 +134,8 @@ export const BINDING_SECTIONS: Readonly<Record<string, PanelSectionId | null>> =
   TABLE_ROW_BEFORE: 'collections-tables',
   TABLE_ROW_AFTER: 'collections-tables',
   TABLE_COLUMN_BEFORE: 'collections-tables',
+  SET_COMPLETED: 'tasks-global',
+  SET_COMPLETED_SLASH: 'tasks-global',
   SET_CANCELLED: 'tasks-global',
   SET_CANCELLED_SLASH: 'tasks-global',
   MOVE_BLOCK_UP: 'organize-move',

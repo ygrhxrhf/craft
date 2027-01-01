@@ -191,6 +191,33 @@ describe('panelRoster 装配', () => {
     expect(macRows.filter((row) => !row.official)).toEqual([]);
   });
 
+  it('待办勾选两行与折叠切换行打印本机实际键帽且不置灰', () => {
+    const rows = view.flatMap((entry) => [
+      ...entry.unsectioned,
+      ...entry.sections.flatMap((section) => section.rows),
+    ]);
+    const completed = rows.filter((row) => row.label === '将任务标记为已完成');
+    expect(completed).toHaveLength(2);
+    for (const row of completed) {
+      expect(row.unbound).toBe(false);
+      expect(row.caps).toEqual(['Ctrl', 'Alt', 'T']);
+      expect(row.alt?.caps).toEqual(['Ctrl', '/']);
+      expect(row.alt?.unbound).toBe(false);
+    }
+    const toggles = rows.find((row) => row.label === '打开/关闭切换')!;
+    expect(toggles.unbound).toBe(false);
+    expect(toggles.caps).toEqual(['Ctrl', 'Alt', 'F']);
+    // Mac 上别名键帽走本机绑定（⌘ /），不印 Windows 的 Ctrl。
+    const macRows = panelRoster('mac').flatMap((entry) => [
+      ...entry.unsectioned,
+      ...entry.sections.flatMap((section) => section.rows),
+    ]);
+    for (const row of macRows.filter((candidate) => candidate.label === '将任务标记为已完成')) {
+      expect(row.caps).toEqual(['⌘', '⌥', 'T']);
+      expect(row.alt?.caps).toEqual(['⌘', '/']);
+    }
+  });
+
   it('G746: swaps the quick-open main chord on Safari', () => {
     const safari = panelRoster('win', 'safari');
     const rows = safari.flatMap((entry) => [

@@ -57,6 +57,37 @@ function isPersonMention(node: any): boolean {
   return node.type === 'mention' && !node.attrs?.documentId;
 }
 
+/**
+ * Markdown 图片语法。alt/caption 是用户文本、src 是地址，三者都不能原样拼：
+ * alt 里的 `[]` 会提前关掉方括号，src 里的空格/括号会截断 `(...)` 目标，
+ * caption 里的 `*` 会提前关掉斜体包裹。src 为空时不输出 `![]()` 这种
+ * 指向空地址的假图片——有 alt 就只留 alt 文本（内容不丢），没有就整块跳过。
+ */
+function markdownImage(alt: unknown, src: unknown): string {
+  const text = typeof alt === 'string' ? alt : '';
+  const target = typeof src === 'string' ? src.trim() : '';
+  if (!target) return text.replace(/\s*\r?\n\s*/g, ' ').trim();
+  const escapedAlt = text
+    .replace(/\\/g, '\\\\')
+    .replace(/\[/g, '\\[')
+    .replace(/\]/g, '\\]')
+    .replace(/\s*\r?\n\s*/g, ' ');
+  // 含空格/括号/尖括号的目标用 `<...>` 包裹（CommonMark 的 angle destination），
+  // 内部的尖括号与反斜杠再转义，免得把包裹本身冲开。
+  const destination = /[\s()<>]/.test(target)
+    ? `<${target.replace(/\\/g, '\\\\').replace(/</g, '\\<').replace(/>/g, '\\>')}>`
+    : target;
+  return `![${escapedAlt}](${destination})`;
+}
+
+/** 图片说明的斜体行：压平换行并转义 `*`，说明为空（含纯空白）则不输出。 */
+function markdownCaption(caption: unknown): string {
+  if (typeof caption !== 'string') return '';
+  const flat = caption.replace(/\s*\r?\n\s*/g, ' ').trim();
+  if (!flat) return '';
+  return `*${flat.replace(/\\/g, '\\\\').replace(/\*/g, '\\*')}*`;
+}
+
 function renderInlineMarkdown(node: any): string {
   if (!node) return '';
   if (node.type === 'text') {
@@ -72,6 +103,11 @@ function renderInlineMarkdown(node: any): string {
     return value;
   }
   if (node.type === 'inlineMath') return `$${node.attrs?.latex ?? ''}$`;
+  // 段落内联的图片节点与块级同一套语法；此前落到末尾的 content 递归被吞掉。
+  // caption 是块级说明，内联位置不展开（免得把句子劈成两段）。
+  if (node.type === 'image' || node.type === 'imageBlock') {
+    return markdownImage(node.attrs?.alt, node.attrs?.src || node.attrs?.url);
+  }
   if (node.type === 'mention' || node.type === 'blockLink') {
     if (isPersonMention(node)) return `@${node.attrs?.title ?? ''}`;
     return `[${node.attrs?.title ?? '链接'}](${blockLinkHref(node, DEFAULT_FLAVOUR.blockLinkStyle)})`;
@@ -177,10 +213,22 @@ function renderMarkdown(node: any): string {
       return (node.content ?? []).map(renderMarkdown).filter(Boolean).join('\n\n');
     case 'table':
       return renderMarkdownTable(node);
+    case 'image':
+    case 'imageBlock': {
+      // The HTML export already tolerates both spellings; markdown had neither, so the
+      // block fell to `default` and vanished. `src` is canonical, `url` the import-shape
+      // twin (G1241) — same fallback order as renderHtml.
+      const image = markdownImage(node.attrs?.alt, node.attrs?.src || node.attrs?.url);
+      // The caption is user text shown under the image; dropping it would lose content
+      // the same way the missing branch lost the image itself.
+      const caption = markdownCaption(node.attrs?.caption);
+      return [image, caption].filter(Boolean).join('\n\n');
+    }
     case 'imageGallery':
       return (node.attrs?.images ?? [])
         .map((image: { url?: string; src?: string; alt?: string }) =>
-          `![${image.alt ?? ''}](${image.url ?? image.src ?? ''})`)
+          markdownImage(image.alt, image.url || image.src))
+        .filter(Boolean)
         .join('\n\n');
     case 'attachment':
       return `[📎 ${node.attrs?.name ?? '附件'}](${node.attrs?.url ?? ''})`;

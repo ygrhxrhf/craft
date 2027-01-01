@@ -5,6 +5,12 @@ import { getDb } from '@/prisma/db';
 import { requireUserId } from '@/lib/authz/guard';
 import { resolveDocumentAccess } from '@/lib/authz/document-access';
 import type { ResourceRole } from '@/lib/authz/resource';
+import { buildPreviewSrc } from '@/lib/preview/signature';
+import {
+  DOCUMENTS_PAGE_SIZE,
+  normalizeDocumentsPageRequest,
+  splitDocumentsPage,
+} from '@/lib/browse/documents-page';
 
 export interface AuthorizedDocument {
   [key: string]: unknown;
@@ -289,34 +295,56 @@ export async function getTemplateContent(documentId: string): Promise<TemplateCo
   return { title: template.title, content: template.content };
 }
 
-export async function getRecentDocuments(limit = 20) {
+export interface RecentDocument {
+  id: string;
+  title: string;
+  icon: string | null;
+  updatedAt: string;
+  createdAt: string;
+  role: string;
+  plainText: string;
+  lastViewedAt: string | null;
+  folderId: string | null;
+  parentId: string | null;
+  isDailyNote: boolean;
+}
+
+/**
+ * 最近文档（自有 + 别人共享给我的），`updatedAt` 倒序，支持 offset 切页——
+ * 「所有文档」增量加载靠它一批批往后取，不再只给最近 8 篇。
+ *
+ * 本文件是 'use server'，导出函数可被客户端直调，limit/offset 不可信：
+ * 与 getDocumentsPage 同口径夹紧（limit 夹到 [1, DOCUMENTS_PAGE_MAX]、NaN 退默认页大小，
+ * offset 夹到 ≥0 的整数）。现有调用方 recent 50 / InfoTab 6 / TaskMoveMenu 8 都在夹紧
+ * 范围内，不受影响。内部实现拆到未导出的 readRecentDocuments——getDocumentsPage 要
+ * 多取一条判 hasMore（limit+1 可达 DOCUMENTS_PAGE_MAX+1），走导出层会被夹掉那条探针。
+ */
+export async function getRecentDocuments(limit = 20, offset = 0): Promise<RecentDocument[]> {
+  const request = normalizeDocumentsPageRequest(offset, limit);
+  return readRecentDocuments(request.limit, request.offset);
+}
+
+async function readRecentDocuments(limit: number, offset: number): Promise<RecentDocument[]> {
   const session = await auth();
   if (!session?.user?.id) throw new Error('未授权');
 
+  const safeLimit = Number.isFinite(limit) ? Math.max(0, Math.floor(limit)) : 20;
+  const safeOffset = Number.isFinite(offset) ? Math.max(0, Math.floor(offset)) : 0;
+
   const db = await getDb();
-  type RecentDoc = {
-    id: string;
-    title: string;
-    icon: string | null;
-    updatedAt: string;
-    createdAt: string;
-    role: string;
-    plainText: string;
-    lastViewedAt: string | null;
-    folderId: string | null;
-    parentId: string | null;
-    isDailyNote: boolean;
-  };
+  type RecentDoc = RecentDocument;
 
   const docs: RecentDoc[] = [];
 
   // Bounded at the source: the caller renders `limit` cards, and the old read materialised every
   // live document (832 rows and their `plainText` for this account) only to sort and slice.
+  // 切页时自有侧取到 offset+limit 为止：共享文档要先并进来整体排序再切，
+  // 只在自有侧 offset 会把共享的挤错页。共享量级小（几个 grant），整份并入没问题。
   const own = await db.orm.public.Document
     .where({ userId: session.user.id, isDeleted: false, isArchived: false })
     .select('id', 'title', 'icon', 'updatedAt', 'createdAt', 'plainText', 'lastViewedAt', 'folderId', 'parentId', 'isDailyNote')
     .orderBy((m: any) => m.updatedAt.desc())
-    .limit(limit)
+    .limit(safeOffset + safeLimit)
     .all();
 
   for (const doc of own) {
@@ -363,8 +391,38 @@ export async function getRecentDocuments(limit = 20) {
     }
   }
 
-  docs.sort((a, b) => (a.updatedAt < b.updatedAt ? 1 : -1));
-  return docs.slice(0, limit);
+  // updatedAt 相同（批量导入/同步落库）时以 id 定序，分页窗口在两次请求间才稳定；
+  // 此前比较器永不返回 0，同刻文档的相对顺序全凭输入顺序。
+  docs.sort((a, b) => {
+    if (a.updatedAt !== b.updatedAt) return a.updatedAt < b.updatedAt ? 1 : -1;
+    return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
+  });
+  return docs.slice(safeOffset, safeOffset + safeLimit);
+}
+
+export interface DocumentsPage {
+  documents: Array<RecentDocument & { previewSrc: string }>;
+  hasMore: boolean;
+}
+
+/**
+ * 「所有文档」一页：首屏由页面组件在服务端取，之后客户端滚动/点按钮经此 action 增量取。
+ * 预览 URL 必须在服务端签（buildPreviewSrc 用 node:crypto），所以分页结果在这里
+ * 就带上 previewSrc，客户端拿到即可直接渲染卡片。offset/limit 是客户端入参，先夹紧。
+ */
+export async function getDocumentsPage(
+  offset = 0,
+  limit = DOCUMENTS_PAGE_SIZE,
+): Promise<DocumentsPage> {
+  const request = normalizeDocumentsPageRequest(offset, limit);
+  // 多取一条判 hasMore，免一次 count 查询。走未导出的内部实现：
+  // limit 已夹到上限时 +1 探针不能再被导出层的夹紧吃掉。
+  const rows = await readRecentDocuments(request.limit + 1, request.offset);
+  const page = splitDocumentsPage(rows, request.limit);
+  return {
+    documents: page.documents.map((doc) => ({ ...doc, previewSrc: buildPreviewSrc(doc) })),
+    hasMore: page.hasMore,
+  };
 }
 
 /** G955: the 与我共享 screen — documents a collaborator granted to me, with who granted them. */

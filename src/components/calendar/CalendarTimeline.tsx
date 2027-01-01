@@ -23,6 +23,8 @@ import {
   ongoingTasks,
   pastDayKeeps,
   sectionActionDate,
+  taskInSection,
+  tasksInSection,
   timelineSections,
   type TimelineSection,
 } from '@/lib/calendar/timeline';
@@ -63,9 +65,7 @@ export function CalendarTimeline({
   const lastSection = sections[sections.length - 1];
   const laterStart = lastSection ? addDays(sectionSpan(lastSection).end, 1) : today;
   const laterSection = { kind: 'later' as const, key: 'later', start: laterStart, label: LATER_TITLE };
-  const hasLaterTasks = tasks.some(
-    (task) => task.scheduleDate && dayInSection(laterSection as never, new Date(task.scheduleDate)),
-  );
+  const hasLaterTasks = tasks.some((task) => taskInSection(laterSection as never, task));
   // G96：过去未完成的任务收进「进行中」，过去的日期节只留已完成/已取消。
   const ongoing = ongoingTasks(tasks, today);
   const [openForm, setOpenForm] = useState<string | null>(null);
@@ -159,11 +159,10 @@ function Section({
 }) {
   const isToday = section.kind === 'day' && section.relative === '今天';
   const pastDay = section.kind === 'day' && isPastDay(section.date, today);
-  const dayTasks = tasks
-    .filter((task) => task.scheduleDate && dayInSection(section, new Date(task.scheduleDate)))
+  // 计划日与截止日双落点（与月格同口径）：只有截止日的任务也要能看见。
+  const dayTasks = tasksInSection(tasks, section)
     // G96：过去的日期节只放已完成/已取消；未完成的历史任务已在「进行中」。
-    .filter((task) => !pastDay || pastDayKeeps(task))
-    .sort((a, b) => new Date(a.scheduleDate ?? 0).getTime() - new Date(b.scheduleDate ?? 0).getTime());
+    .filter((task) => !pastDay || pastDayKeeps(task));
   const dayNotes = notes.filter(
     (note) => note.dailyNoteDate && dayInSection(section, new Date(note.dailyNoteDate))
   );

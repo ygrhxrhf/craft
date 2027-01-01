@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { waitForSaved } from './helpers/wait-for-persist';
 
 const email = 'craft-test@example.com';
 const password = 'test1234';
@@ -19,10 +20,8 @@ test('trash selection deletes only the checked documents', async ({ page }) => {
   await page.waitForURL(/\/documents\//);
 
   await page.locator('input[placeholder="页面标题"]').fill(title);
-  // The header debounces the title write, and a reload would abort it in flight.
-  await page.waitForTimeout(1_500);
-  await page.keyboard.press('Control+s');
-  await expect(page.getByText('所有更改已保存')).toBeVisible({ timeout: 20_000 });
+  // ⌘S 已撤（G69）：等 header 500ms 去抖 + sync-core 2s 去抖 flush 落地。
+  await waitForSaved(page);
 
   const sidebar = page.locator('aside');
   // The tree refetches on navigation, not on a title write.

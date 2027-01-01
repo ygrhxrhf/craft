@@ -330,6 +330,12 @@ export function ShareDialog({ documentId, open, onClose }: ShareDialogProps) {
   const handleSaveSlug = () => {
     setSlugError(null);
     runLinkOp('updatingLink', async () => {
+      // slug 是本面板唯一绕过离线内核、直写服务端的写入（唯一性要服务端判）。
+      // 直写会推进 share 行的 updatedAt，而发布开关等 applyLocal 补丁带着点击
+      // 那一刻的 syncTs 还在 2s 去抖队列里——服务端 LWW 是记录级的，slug 先落
+      // 就会把在途的 isPublished 补丁判 stale 静默丢掉，开关看着开着、公开页
+      // 却永远「未发布」。先把队列 flush 落地，再直写 slug，两条通路才有序。
+      await getSyncManager().flushNow();
       const result = await setShareSlug(documentId, slugDraft);
       if ('error' in result && result.error) {
         setSlugError(result.error);

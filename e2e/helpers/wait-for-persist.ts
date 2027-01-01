@@ -20,12 +20,16 @@ type SyncRecord = {
   data?: Record<string, unknown>;
 };
 
-async function fetchDocumentRecords(request: APIRequestContext): Promise<SyncRecord[]> {
+async function fetchSyncRecords(request: APIRequestContext, table: string): Promise<SyncRecord[]> {
   const resp = await request.get('/api/v1/sync?limit=1000');
   if (!resp.ok()) throw new Error(`sync API ${resp.status()}`);
   const body = await resp.json();
   const records: SyncRecord[] = Array.isArray(body.records) ? body.records : [];
-  return records.filter((r) => r.table === 'document' && r.op === 'upsert');
+  return records.filter((r) => r.table === table && r.op === 'upsert');
+}
+
+async function fetchDocumentRecords(request: APIRequestContext): Promise<SyncRecord[]> {
+  return fetchSyncRecords(request, 'document');
 }
 
 /**
@@ -69,6 +73,28 @@ export async function waitForContentPersisted(
   // 协同服务端把 Yjs 状态镜像进 Document.content 有去抖；
   // 公开页/协作者读的是镜像，等它追上再继续断言。
   await new Promise((resolve) => setTimeout(resolve, 2_600));
+}
+
+/**
+ * 等待发布开关在服务端落地（轮询 sync 的 document_share 记录）。
+ *
+ * 发布开关走 applyLocal + 2s 去抖，面板上的开关外观不证明服务端已发布；
+ * 而保存自定义地址是直写服务端的 action，会推进 share 行 updatedAt，
+ * 赶在发布补丁 flush 之前落库就会把补丁判 stale 吞掉（记录级 LWW）。
+ * 所以设 slug 之前先等这枚信号，公开页断言才有意义。
+ */
+export async function waitForSharePublished(
+  request: APIRequestContext,
+  documentId: string,
+  timeout = 30_000
+): Promise<void> {
+  await expect(async () => {
+    const shares = await fetchSyncRecords(request, 'document_share');
+    const mine = shares.filter((s) => s.data?.documentId === documentId);
+    if (!mine.some((s) => s.data?.isPublished === true)) {
+      throw new Error('share not published on server yet');
+    }
+  }).toPass({ timeout, intervals: [1_000] });
 }
 
 /**

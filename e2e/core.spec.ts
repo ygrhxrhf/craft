@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { waitForSaved, waitForContentPersisted, waitForTitlePersisted } from './helpers/wait-for-persist';
+import { waitForSaved, waitForContentPersisted, waitForSharePublished, waitForTitlePersisted } from './helpers/wait-for-persist';
 
 const email = 'craft-test@example.com';
 const password = 'test1234';
@@ -504,6 +504,10 @@ test('publishing a document serves it at a custom /p address', async ({ page, br
   const dialog = page.getByRole('dialog');
   await dialog.getByRole('switch', { name: '发布为公开页面' }).click();
   await expect(dialog.getByLabel('自定义地址')).toBeVisible();
+  // 发布开关走 applyLocal 去抖 flush，开关外观不证明服务端已发布；而下面保存
+  // 自定义地址是直写 action，会推进 share 行 updatedAt——赶在发布补丁落地前
+  // 保存，补丁会被记录级 LWW 判 stale 吞掉，公开页永远未发布。先等发布落地。
+  await waitForSharePublished(page.request, documentId);
 
   // App-owned paths must stay reachable, so a reserved address is refused outright.
   await dialog.getByLabel('自定义地址').fill('login');

@@ -138,13 +138,14 @@ describe('the toggle-all key target (G1593)', () => {
     expect(nextOpenForAllToggles(stateOf([para('甲')]))).toBeNull();
   });
 
-  it('is bound to Ctrl-Alt-T and wired into the editor keymap', () => {
+  it('is bound to Ctrl-Alt-F (Ctrl-Alt-T belongs to task completion) and wired into the editor keymap', () => {
     const keymap = readFileSync('src/lib/editor/keymap.ts', 'utf8');
     const craft = readFileSync('src/components/editor/extensions/craft-keymap.ts', 'utf8');
     expect(keymap).toContain("id: 'TOGGLE_TOGGLES'");
-    expect(keymap).toContain("win: chord({ ctrlKey: true, altKey: true }, 't', 'KeyT')");
-    expect(craft).toContain('nextOpenForAllToggles(view.state)');
-    expect(craft).toContain('setOpenOnAllToggles(view.state, tr, next)');
+    expect(keymap).toContain("win: chord({ ctrlKey: true, altKey: true }, 'f', 'KeyF')");
+    expect(craft).toContain("id === 'TOGGLE_TOGGLES'");
+    expect(craft).toContain('nextOpenForAllToggles(editor.state)');
+    expect(craft).toContain('setOpenOnAllToggles(editor.state, tr, next)');
   });
 });
 

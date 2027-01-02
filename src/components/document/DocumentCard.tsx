@@ -2,11 +2,46 @@
 
 import Link from 'next/link';
 import { Check, File, Folder } from 'lucide-react';
-import { useState } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 import { cn } from 'cn';
 import { cardHead } from '@/lib/document/card-head';
 import { hitCountLabel } from '@/lib/search/hit-count';
+import { previewSrcForTheme } from '@/lib/preview/document-preview';
 import { DocumentCardMenu } from './DocumentCardMenu';
+
+/**
+ * 当前是否暗色：next-themes 把主题写在 `<html>` 的 `.dark` 类上。服务端快照恒为浅色
+ * （SSR 不知道客户端主题，预览 URL 先按服务端签的原样出），hydration 后
+ * `useSyncExternalStore` 再对齐真实值并在切主题时跟随——与 SortableDocGrid 读
+ * localStorage 布局档同一套路。监听器全卡共享一个 MutationObserver：
+ * 「所有文档」增量加载后同屏可有上千张卡，不能一张卡一个 observer。
+ */
+const darkListeners = new Set<() => void>();
+let darkObserver: MutationObserver | null = null;
+
+function subscribeDarkClass(listener: () => void): () => void {
+  darkListeners.add(listener);
+  if (!darkObserver && typeof document !== 'undefined') {
+    darkObserver = new MutationObserver(() => {
+      for (const notify of darkListeners) notify();
+    });
+    darkObserver.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['class'],
+    });
+  }
+  return () => {
+    darkListeners.delete(listener);
+    if (darkListeners.size === 0) {
+      darkObserver?.disconnect();
+      darkObserver = null;
+    }
+  };
+}
+
+function readDarkClass(): boolean {
+  return document.documentElement.classList.contains('dark');
+}
 
 interface DocumentCardProps {
   document: {
@@ -52,6 +87,12 @@ export function DocumentCard({
   // G384/G1439：卡片没有常驻 `⋯`，入口只有右键（7 项）。
   const [menuAt, setMenuAt] = useState<{ x: number; y: number } | null>(null);
   const target = href === undefined ? `/documents/${doc.id}` : href;
+  // 暗色下预览图也要暗底：服务端签的 URL 不带主题，客户端按当前主题改写
+  // （端点已有暗色调色板，见 previewSrcForTheme）。
+  const isDark = useSyncExternalStore(subscribeDarkClass, readDarkClass, () => false);
+  const previewSrc = doc.previewSrc
+    ? previewSrcForTheme(doc.previewSrc, isDark ? 'dark' : 'light')
+    : null;
 
   const body = (
     <>
@@ -81,7 +122,9 @@ export function DocumentCard({
       {/* G15/G16：craft 卡片 208×260（aspect 1/1.25），内部顺序是 **标题 → 副行 → 分隔线 → 预览**，
           预览盒从卡内 +68 起、溢出被裁掉（`_previewBox_` 176×268）。此前本地是预览在最上、
           卡高随内容（64/169）。 */}
-      <div className="relative flex aspect-[4/5] flex-col overflow-hidden rounded-t-[10px] bg-white px-[6px] pt-[7px] pb-2">
+      {/* 卡面走 --card 主题变量（globals.css 浅/暗各一份）：此前写死白色，
+          暗色主题下整张卡是白块。 */}
+      <div className="relative flex aspect-[4/5] flex-col overflow-hidden rounded-t-[10px] bg-card px-[6px] pt-[7px] pb-2 text-card-foreground">
         {/* Hover/focus swap (G1077): the resting layer fades out and the action layer fades in —
             a swap, not an overlay, so the card's height never moves. The `group-hover` variant is
             already gated on the intent attribute, so a touch device never latches it. */}
@@ -119,16 +162,16 @@ export function DocumentCard({
         <div aria-hidden className="mt-2 h-px bg-foreground/[0.06]" />
         {/* G216：后端渲染的文档预览（签名 URL，内容变更会换 ts 自动推翻缓存）。
             盒子从分隔线下开始、撑满剩余高度，溢出由卡片裁掉（同 craft）。 */}
-        {doc.previewSrc ? (
+        {previewSrc ? (
           <img
-            src={doc.previewSrc}
+            src={previewSrc}
             alt=""
             loading="lazy"
             draggable={false}
             data-testid={`card-preview-${doc.id}`}
             // G1712：官方卡片里的预览**没有边框也没有底色**，直接融进卡面（截图对照）；
             // 本地此前画成一张带 border 的白色内嵌块，卡片因此看着像“两张卡叠在一起”。
-            className="mt-2 min-h-0 w-full flex-1 rounded-lg object-cover object-top"
+            className="mt-2 min-h-0 w-full flex-1 rounded-lg bg-card object-cover object-top"
           />
         ) : doc.previewText ? (
           // G20/G997：回收站条目打不开（G991），预览层用删除时落库的纯文本快照——正是官方卡片

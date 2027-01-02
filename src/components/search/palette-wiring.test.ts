@@ -30,6 +30,13 @@ describe('G178 — search reports "still looking" while results are already up',
   });
 });
 
+describe('命令面板跑斜杠命令时格式类不删选区', () => {
+  it('derives the range through paletteCommandRange instead of passing the raw selection', () => {
+    expect(palette).toContain('paletteCommandRange(command, editor.state.selection)');
+    expect(palette).not.toContain('command.command(editor, { from, to })');
+  });
+});
+
 describe('G355 — the recent-documents group excludes the open page and caps at 20', () => {
   it('derives the group through the shared helper', () => {
     expect(palette).toContain('recentForDisplay(recents, currentDocumentId)');

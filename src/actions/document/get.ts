@@ -5,6 +5,17 @@ import { getDb } from '@/prisma/db';
 import { requireUserId } from '@/lib/authz/guard';
 import { resolveDocumentAccess } from '@/lib/authz/document-access';
 import type { ResourceRole } from '@/lib/authz/resource';
+import { buildPreviewSrc } from '@/lib/preview/signature';
+import {
+  DOCUMENTS_PAGE_SIZE,
+  compareDocumentsOrder,
+  decodeDocumentsCursor,
+  isAfterDocumentsCursor,
+  normalizeDocumentsPageLimit,
+  normalizeDocumentsPageRequest,
+  splitDocumentsPage,
+  type DocumentsCursor,
+} from '@/lib/browse/documents-page';
 
 export interface AuthorizedDocument {
   [key: string]: unknown;
@@ -289,52 +300,119 @@ export async function getTemplateContent(documentId: string): Promise<TemplateCo
   return { title: template.title, content: template.content };
 }
 
-export async function getRecentDocuments(limit = 20) {
+export interface RecentDocument {
+  id: string;
+  title: string;
+  icon: string | null;
+  updatedAt: string;
+  createdAt: string;
+  role: string;
+  plainText: string;
+  lastViewedAt: string | null;
+  folderId: string | null;
+  parentId: string | null;
+  isDailyNote: boolean;
+}
+
+/**
+ * 最近文档（自有 + 别人共享给我的），`updatedAt` 倒序，支持 offset 切页——
+ * 「所有文档」增量加载靠它一批批往后取，不再只给最近 8 篇。
+ *
+ * 本文件是 'use server'，导出函数可被客户端直调，limit/offset 不可信：
+ * 与 getDocumentsPage 同口径夹紧（limit 夹到 [1, DOCUMENTS_PAGE_MAX]、NaN 退默认页大小，
+ * offset 夹到 ≥0 的整数）。现有调用方 recent 50 / InfoTab 6 / TaskMoveMenu 8 都在夹紧
+ * 范围内，不受影响。内部实现拆到未导出的 readRecentDocuments——getDocumentsPage 要
+ * 多取一条判 hasMore（limit+1 可达 DOCUMENTS_PAGE_MAX+1），走导出层会被夹掉那条探针。
+ */
+export async function getRecentDocuments(limit = 20, offset = 0): Promise<RecentDocument[]> {
+  const request = normalizeDocumentsPageRequest(offset, limit);
+  return readRecentDocuments(request.limit, { offset: request.offset });
+}
+
+/**
+ * 一页的窗口：offset（getRecentDocuments 的旧口径，调用方只取首屏几篇）或
+ * 游标（「所有文档」滚动加载，锚在上一页末项，期间的编辑/插入不挤动窗口）。
+ */
+type RecentWindow = { offset: number } | { cursor: DocumentsCursor | null };
+
+async function readRecentDocuments(limit: number, window: RecentWindow): Promise<RecentDocument[]> {
   const session = await auth();
   if (!session?.user?.id) throw new Error('未授权');
 
+  const safeLimit = Number.isFinite(limit) ? Math.max(0, Math.floor(limit)) : 20;
+  const safeOffset =
+    'offset' in window && Number.isFinite(window.offset)
+      ? Math.max(0, Math.floor(window.offset))
+      : 0;
+  const cursor = 'cursor' in window ? window.cursor : null;
+
   const db = await getDb();
-  type RecentDoc = {
-    id: string;
-    title: string;
-    icon: string | null;
-    updatedAt: string;
-    createdAt: string;
-    role: string;
-    plainText: string;
-    lastViewedAt: string | null;
-    folderId: string | null;
-    parentId: string | null;
-    isDailyNote: boolean;
-  };
+  type RecentDoc = RecentDocument;
 
   const docs: RecentDoc[] = [];
 
-  // Bounded at the source: the caller renders `limit` cards, and the old read materialised every
-  // live document (832 rows and their `plainText` for this account) only to sort and slice.
-  const own = await db.orm.public.Document
-    .where({ userId: session.user.id, isDeleted: false, isArchived: false })
-    .select('id', 'title', 'icon', 'updatedAt', 'createdAt', 'plainText', 'lastViewedAt', 'folderId', 'parentId', 'isDailyNote')
-    .orderBy((m: any) => m.updatedAt.desc())
-    .limit(limit)
-    .all();
-
-  for (const doc of own) {
-    docs.push({ ...(doc as unknown as RecentDoc), role: 'owner' });
-  }
-
-  // Documents shared with me by a collaborator grant.
+  // Documents shared with me by a collaborator grant. 先取授权数：自有侧的
+  // offset 下推量取决于它（见下）。
   const grants = await db.orm.public.DocumentMember
     .where({ userId: session.user.id })
     .all();
   const sharedIds = grants.map((grant: any) => (grant as { documentId: string }).documentId);
+
+  // 自有+共享整体排序切页，但自有侧不必每页都从头拉：
+  // 共享至多 S 篇（授权数，过滤后只会更少）。
+  // offset 窗口：合并序里自有第 r 篇的位置在 [r, r+S]，故窗口
+  // [offset, offset+limit) 内的自有文档必在自有侧
+  // [max(0, offset-S), offset+limit) 段内，只拉这一段。
+  // 游标窗口：窗口内自有文档必在游标之后自有侧的前 limit+S 篇内；
+  // ORM 没有 OR 谓词，拆两路取——同刻段（updatedAt = 游标时刻、id 更大）
+  // 与更早段（updatedAt 更小），各取 limit+S 行，合并后 JS 再按游标过滤。
+  // 两路成本都 O(limit+S)。plainText 不进切页前查询，切完页再按 id
+  // 只补本页的（见函数尾）。
+  const ownOffset = Math.max(0, safeOffset - sharedIds.length);
+  const ownBase = () =>
+    db.orm.public.Document
+      .where({ userId: session.user.id, isDeleted: false, isArchived: false })
+      .select('id', 'title', 'icon', 'updatedAt', 'createdAt', 'lastViewedAt', 'folderId', 'parentId', 'isDailyNote')
+      // 与下方 JS 比较器同序（updatedAt 倒序、id 正序）：窗口下推后
+      // 同刻文档的段界必须由同一全序决定，否则两次请求间窗口会漂移。
+      .orderBy([(m: any) => m.updatedAt.desc(), (m: any) => m.id.asc()]);
+  let own: unknown[];
+  if ('cursor' in window && cursor) {
+    // 游标时刻以规范化 ISO 串原样进谓词（codec 是 timestamptz-string、
+    // encode 恒等透传，Postgres 解析串与行内值精确比对）：经 Date 中转
+    // 只剩毫秒精度，同刻段 eq 命中不了带微秒的行、更早段 lt 又会把
+    // 游标同毫秒内的行整段漏掉。
+    const [sameStamp, earlier] = await Promise.all([
+      ownBase()
+        .where((m: any) => m.updatedAt.eq(cursor.updatedAt))
+        .where((m: any) => m.id.gt(cursor.id))
+        .limit(safeLimit + sharedIds.length)
+        .all(),
+      ownBase()
+        .where((m: any) => m.updatedAt.lt(cursor.updatedAt))
+        .limit(safeLimit + sharedIds.length)
+        .all(),
+    ]);
+    own = [...sameStamp, ...earlier];
+  } else if ('cursor' in window) {
+    own = await ownBase().limit(safeLimit + sharedIds.length).all();
+  } else {
+    own = await ownBase()
+      .offset(ownOffset)
+      .limit(safeOffset + safeLimit - ownOffset)
+      .all();
+  }
+
+  for (const doc of own) {
+    docs.push({ ...(doc as unknown as RecentDoc), plainText: '', role: 'owner' });
+  }
 
   if (sharedIds.length > 0) {
     // One read for every grant instead of a `.first()` per grant. The tree this sits on is small
     // (a handful of grants per account), so the `limit` stays applied to the merged list below.
     const shared = await db.orm.public.Document
       .where((m: any) => m.id.in(sharedIds))
-      .select('id', 'title', 'icon', 'updatedAt', 'createdAt', 'userId', 'isDeleted', 'isArchived', 'plainText', 'lastViewedAt', 'folderId', 'parentId', 'isDailyNote')
+      .select('id', 'title', 'icon', 'updatedAt', 'createdAt', 'userId', 'isDeleted', 'isArchived', 'lastViewedAt', 'folderId', 'parentId', 'isDailyNote')
       .all();
 
     const roleByDoc = new Map<string, string>(
@@ -342,7 +420,7 @@ export async function getRecentDocuments(limit = 20) {
     );
     for (const doc of shared as unknown as Array<{
       id: string; title: string; icon: string | null; updatedAt: string; createdAt: string;
-      userId: string; isDeleted: boolean; isArchived: boolean; plainText: string | null; lastViewedAt: string | null;
+      userId: string; isDeleted: boolean; isArchived: boolean; lastViewedAt: string | null;
       folderId: string | null; parentId: string | null; isDailyNote: boolean;
     }>) {
       if (doc.isDeleted || doc.isArchived) continue;
@@ -353,7 +431,7 @@ export async function getRecentDocuments(limit = 20) {
         icon: doc.icon,
         updatedAt: doc.updatedAt,
         createdAt: doc.createdAt,
-        plainText: doc.plainText ?? '',
+        plainText: '',
         lastViewedAt: doc.lastViewedAt ?? null,
         folderId: doc.folderId ?? null,
         parentId: doc.parentId ?? null,
@@ -363,8 +441,70 @@ export async function getRecentDocuments(limit = 20) {
     }
   }
 
-  docs.sort((a, b) => (a.updatedAt < b.updatedAt ? 1 : -1));
-  return docs.slice(0, limit);
+  // updatedAt 相同（批量导入/同步落库）时以 id 定序，分页窗口在两次请求间才稳定；
+  // 此前比较器永不返回 0，同刻文档的相对顺序全凭输入顺序。比较按真实时刻
+  //（微秒）而非字典序：行上是 PG wire 格式（"2026-10-02 18:06:49.485+08"），
+  // 字典序在时区偏移变化（夏令时）或小数位长短不一时与时序对不上，
+  // 且必须与游标过滤共用同一序（compareDocumentsOrder）。
+  docs.sort(compareDocumentsOrder);
+  // offset 窗口：docs 缺自有侧 ownOffset 之前的行，窗口内元素在 docs 中的
+  // 下标恰为全局序减 ownOffset（推导见上方注释）。
+  // 游标窗口：只留严格排在游标之后的（共享侧全量拉回，靠这里过滤；
+  // 自有侧两路查询已保证候选齐全），从头取 limit 篇。
+  const page =
+    'cursor' in window
+      ? docs.filter((doc) => !cursor || isAfterDocumentsCursor(doc, cursor)).slice(0, safeLimit)
+      : docs.slice(safeOffset - ownOffset, safeOffset - ownOffset + safeLimit);
+
+  // plainText 只为本页补取：切页前两路查询都不带它，长文档正文不再整表进内存。
+  // id 全部来自已鉴权的自有/共享行，按 id 直取不扩大可见面。
+  if (page.length > 0) {
+    const texts = await db.orm.public.Document
+      .where((m: any) => m.id.in(page.map((doc) => doc.id)))
+      .select('id', 'plainText')
+      .all();
+    const textById = new Map<string, string>(
+      (texts as Array<{ id: string; plainText: string | null }>).map((row) => [
+        row.id,
+        row.plainText ?? '',
+      ]),
+    );
+    for (const doc of page) doc.plainText = textById.get(doc.id) ?? '';
+  }
+  return page;
+}
+
+export interface DocumentsPage {
+  documents: Array<RecentDocument & { previewSrc: string }>;
+  hasMore: boolean;
+  /** 下一页游标（锚在本页末项）；没有下一页时 null。 */
+  nextCursor: string | null;
+}
+
+/**
+ * 「所有文档」一页：首屏由页面组件在服务端取（cursor=null），之后客户端
+ * 滚动/点按钮带上一页的 nextCursor 增量取。游标而非 offset：加载期间
+ * 文档被编辑跳到队首或新文档插入，都不会挤动窗口漏篇。
+ * 预览 URL 必须在服务端签（buildPreviewSrc 用 node:crypto），所以分页结果在这里
+ * 就带上 previewSrc，客户端拿到即可直接渲染卡片。
+ * cursor/limit 是客户端入参：limit 夹紧，游标形状不对当首屏处理。
+ */
+export async function getDocumentsPage(
+  cursor: string | null = null,
+  limit = DOCUMENTS_PAGE_SIZE,
+): Promise<DocumentsPage> {
+  const safeLimit = normalizeDocumentsPageLimit(limit);
+  // 多取一条判 hasMore，免一次 count 查询。走未导出的内部实现：
+  // limit 已夹到上限时 +1 探针不能再被导出层的夹紧吃掉。
+  const rows = await readRecentDocuments(safeLimit + 1, {
+    cursor: decodeDocumentsCursor(cursor),
+  });
+  const page = splitDocumentsPage(rows, safeLimit);
+  return {
+    documents: page.documents.map((doc) => ({ ...doc, previewSrc: buildPreviewSrc(doc) })),
+    hasMore: page.hasMore,
+    nextCursor: page.nextCursor,
+  };
 }
 
 /** G955: the 与我共享 screen — documents a collaborator granted to me, with who granted them. */

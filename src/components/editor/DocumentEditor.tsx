@@ -44,6 +44,7 @@ import { planTrailingClick } from '@/lib/editor/trailing-click';
 import { TaskDateQuickMenu } from '@/components/editor/TaskDateQuickMenu';
 import { FloatingThreadWindow } from '@/components/editor/comments/FloatingThreadWindow';
 import { LeftToolRail } from '@/components/editor/LeftToolRail';
+import { countCharactersInContent } from '@/lib/editor/editor-snapshot';
 
 const TAB_ORDER = ['insert', 'format', 'style', 'info'] as const;
 // G956: whether the right rail is open and which tab it sits on is a persistent
@@ -176,7 +177,16 @@ export function DocumentEditor({ document: doc, role = 'owner', userInitial = '�
   const handleSaveNowReady = useCallback((fn: (() => void) | null) => {
     saveNowRef.current = fn;
   }, []);
-  const [wordCount, setWordCount] = useState(0);
+  // 打开时就按已有内容算（与编辑器 characters() 同口径），不再等保存成功才回灌
+  // ——此前打开任何文档字数都先是 0。打字时由编辑器节流回灌（onWordCountChange）。
+  const [wordCount, setWordCount] = useState(() => countCharactersInContent(doc.content));
+  // 切文档只换 prop 不重挂载时，字数要跟着换成新文档的（同上面 commentRequest 的
+  // 渲染期调整写法）。
+  const [wordCountDocId, setWordCountDocId] = useState(doc.id);
+  if (wordCountDocId !== doc.id) {
+    setWordCountDocId(doc.id);
+    setWordCount(countCharactersInContent(doc.content));
+  }
 
   /**
    * G36：保存徽标的离线语义（官方 `interactions.md:71`）。在线时徽标一字不动（返回 null）；
@@ -647,7 +657,11 @@ export function DocumentEditor({ document: doc, role = 'owner', userInitial = '�
                 onIconChange={(i) => handleUpdate({ icon: i })}
               />
             )}
+            {/* key=doc.id：切文档必须重挂载编辑器——页面/DocumentEditor 都没有 key，
+                只换 prop 时旧文档的 pending 保存、协作 Y.Doc 与撤销栈都会串到新文档。
+                Editor 内部另有 pending documentId 防线兜底不带 key 的宿主。 */}
             <Editor
+              key={doc.id}
               documentId={doc.id}
               initialContent={doc.content}
               collaborative
@@ -658,6 +672,7 @@ export function DocumentEditor({ document: doc, role = 'owner', userInitial = '�
               onSaveStateChange={setSaveState}
               onSaveNowReady={handleSaveNowReady}
               onUpdate={(_, __, count) => setWordCount(count)}
+              onWordCountChange={setWordCount}
             />
             </div>
           </div>

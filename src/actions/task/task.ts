@@ -2,7 +2,8 @@
 
 import { auth } from '@/lib/auth/auth';
 import { requireUserId } from '@/lib/authz/guard';
-import { requireDocumentAccess } from '@/lib/authz/document-access';
+import { requireDocumentAccess, resolveDocumentAccess } from '@/lib/authz/document-access';
+import { roleSatisfies } from '@/lib/authz/resource';
 import { getDb } from '@/prisma/db';
 import { parseRecurrence, scheduleWithRecurrence } from '@/lib/task/recurrence';
 import { defaultReminderForRepeat, rollForwardReminder } from '@/lib/task/repeat-reminder';
@@ -12,6 +13,7 @@ import { planToggle } from '@/lib/task/toggle-core';
 import { emitSyncEventSafe } from '@/lib/sync/emit-event';
 import { reorderAfter, encodeTaskCursor, decodeTaskCursor, TASK_PAGE_SIZE, type TaskListRange } from '@/lib/task/task-paging';
 import { deriveSubtasks } from '@/lib/task/subtasks';
+import { syncTaskToDocument } from '@/lib/task/task-document';
 import { and, or } from '@prisma/orm-postgres/orm-client';
 
 // I2：任务表用 updatedAt 自动 bump（无需 metaUpdatedAt），落库后广播即可；
@@ -19,38 +21,19 @@ import { and, or } from '@prisma/orm-postgres/orm-client';
 const emitTasks = (db: any, userId: string, id: string) =>
   emitSyncEventSafe(db, userId, ['task'], id);
 
-function updateTaskNode(
-  content: unknown,
-  blockId: string,
-  attrs: { checked: boolean; cancelled?: boolean; cancelledAt?: string | null },
-): unknown {
-  const next = JSON.parse(JSON.stringify(content));
-  let updated = false;
-  const walk = (node: any) => {
-    if (!node || typeof node !== 'object') return;
-    if (node.type === 'taskItem' && node.attrs?.taskId === blockId) {
-      node.attrs = { ...node.attrs, ...attrs };
-      updated = true;
-      return;
-    }
-    if (Array.isArray(node.content)) node.content.forEach(walk);
-  };
-  walk(next);
-  return updated ? next : content;
-}
-
-async function syncTaskToDocument(
-  db: any,
-  task: any,
-  attrs: { checked: boolean; cancelled?: boolean; cancelledAt?: string | null },
-) {
-  if (!task.documentId || !task.blockId) return;
-  const document = await db.orm.public.Document.first({ id: task.documentId });
-  if (!document || !(document as any).content) return;
-  const content = updateTaskNode((document as any).content, task.blockId, attrs);
-  if (content !== (document as any).content) {
-    await db.orm.public.Document.where({ id: task.documentId }).update({ content });
-  }
+/**
+ * 任务行归本人（各 action 开头已校验）不等于能改它指向的文档正文：
+ * 协作者被撤销授权后 task.userId 仍是本人，documentId 也可能被写成别人的文档。
+ * 回填正文（勾选/改名/提醒）前确认对目标文档仍有 editor 档；无权时只跳过回填、
+ * 任务行照常落库——与同步路由 `backfillTaskReminder` 同一姿态，不抛错打断任务操作。
+ */
+async function canBackfillTaskDocument(
+  task: { documentId?: string | null; blockId?: string | null },
+  userId: string,
+): Promise<boolean> {
+  if (!task.documentId || !task.blockId) return false;
+  const access = await resolveDocumentAccess(task.documentId, userId);
+  return access !== null && roleSatisfies(access.role, 'editor');
 }
 
 /**
@@ -164,7 +147,19 @@ export async function syncDocumentTasks(
        * G357 的日期两轴只在正文**真的带着值**时才是权威。任务页设的日期从不写进文档
        * （唯一的写入者是编辑器里的快捷面板），所以正文侧恒为 null——若把 null 也当权威，
        * 任务页设的截止日期会在下一次无关的正文保存里被抹成 null。
+       *
+       * 提醒（remindAt）不能套这层保护：编辑器是它的主写入者，清除提醒就是把正文
+       * attrs 置 null——把 null 当「没设」会让 DB 里的旧值在同步时复活，提醒删不掉。
+       * 而正文 attrs 本身也分不出「从没带过」与「明确清掉」：ProseMirror 给每个
+       * taskItem 都补齐默认 attrs，序列化后 remindAt 键恒在（没设时为 null），
+       * `collectTaskItems` 因此恒发 string|null。所以区分只能落在两处：
+       * ① 载荷层——`undefined`＝这一趟没携带该字段（旧客户端/未回填的调用方），
+       *    保护 DB 值；`null`＝正文明确无提醒，以正文为准清掉；
+       * ② 写入层——任务页设提醒走 `setTaskSchedule` 时回填正文 attrs（与改名/勾选
+       *    同一姿态），让正文成为唯一真源，之后无关保存带回的仍是那个值。
        */
+      const nextRemind =
+        task.remindAt === undefined ? ((match as any).remindAt ?? null) : task.remindAt;
       const nextSchedule = task.scheduleDate ?? (match as any).scheduleDate ?? null;
       const nextDue = task.dueDate ?? (match as any).dueDate ?? null;
       if (
@@ -173,7 +168,7 @@ export async function syncDocumentTasks(
         (match as any).isCompleted !== cols.isCompleted ||
         (match as any).status !== cols.status ||
         ((match as any).cancelledAt ?? null) !== cols.cancelledAt ||
-        ((match as any).remindAt ?? null) !== (task.remindAt ?? null) ||
+        ((match as any).remindAt ?? null) !== nextRemind ||
         ((match as any).scheduleDate ?? null) !== nextSchedule ||
         ((match as any).dueDate ?? null) !== nextDue
       ) {
@@ -182,7 +177,7 @@ export async function syncDocumentTasks(
           ...(tombstoned ? { deletedAt: null, updatedAt: new Date().toISOString() } : {}),
           title: task.title,
           ...cols,
-          remindAt: task.remindAt ?? null,
+          remindAt: nextRemind,
           scheduleDate: nextSchedule,
           dueDate: nextDue,
         });
@@ -403,11 +398,13 @@ export async function toggleTask(id: string, timeZone?: string) {
     crypto.randomUUID(),
   );
   await db.orm.public.Task.where({ id }).update(plan.columns);
-  await syncTaskToDocument(db, task, {
-    checked: plan.columns.isCompleted,
-    cancelled: plan.columns.status === 'cancelled',
-    cancelledAt: plan.columns.cancelledAt,
-  });
+  if (await canBackfillTaskDocument(task, session.user.id)) {
+    await syncTaskToDocument(db, task, {
+      checked: plan.columns.isCompleted,
+      cancelled: plan.columns.status === 'cancelled',
+      cancelledAt: plan.columns.cancelledAt,
+    });
+  }
 
   // 下一期可能派生任务行——同一次 toggle 合并为一次广播
   if (plan.next) await db.orm.public.Task.create(plan.next);
@@ -465,6 +462,20 @@ export async function setTaskSchedule(id: string, schedule: TaskSchedule) {
     recurrence: schedule.recurrence,
     recurrenceEnd: schedule.recurrenceEnd,
   });
+  /**
+   * 提醒回填正文：正文 attrs 是 remindAt 的唯一真源（见 `syncDocumentTasks`），
+   * 只改列的话，任务页设的提醒会在下一次正文保存被正文的 null 抹掉，任务页清掉的
+   * 提醒又会被正文的旧值复活。与勾选/改名同一姿态走 `syncTaskToDocument`；
+   * 换了新时刻（或清掉）即开启新一次提醒，旧完成戳一并清（与编辑器设/清提醒一致）。
+   * schedule/due 不回填——那两轴在同步侧有 null 保护，且编辑器快捷面板是其写入者。
+   */
+  if (await canBackfillTaskDocument(task, userId)) {
+    await syncTaskToDocument(
+      db,
+      task,
+      remindAt === previousRemindAt ? { remindAt } : { remindAt, reminderCompletedAt: null },
+    );
+  }
   await emitTasks(db, userId, id);
 }
 
@@ -516,7 +527,7 @@ export async function renameTask(id: string, title: string) {
     title: nextTitle,
     updatedAt: new Date().toISOString(),
   });
-  if (task.documentId && task.blockId) {
+  if (task.documentId && task.blockId && (await canBackfillTaskDocument(task, session.user.id))) {
     const document = await db.orm.public.Document.first({ id: task.documentId });
     if (document && (document as any).content) {
       const content = renameTaskNode((document as any).content, task.blockId, nextTitle);

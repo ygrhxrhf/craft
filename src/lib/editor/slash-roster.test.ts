@@ -6,6 +6,8 @@ import {
   childRows,
   consumedCommandNames,
   filterRows,
+  firstSelectableIndex,
+  nextSelectableIndex,
   stage1Rows,
 } from './slash-roster';
 
@@ -73,9 +75,14 @@ describe('官方斜杠名册（G1544/G1613，第 430 批普查）', () => {
     expect(childRows('不存在的入口', [])).toEqual([]);
   });
 
-  it('未接的子项在名册里是 null（置灰），已接的指向本地命令名', () => {
-    expect(childRows('颜色', []).find((row) => row.label === '海军蓝')?.command).toBeNull();
-    expect(childRows('文本样式', []).find((row) => row.label === '说明')?.command).toBeNull();
+  it('颜色档与字体档全部接线，剩余置灰项只剩无本地能力的五项', () => {
+    // 颜色走 FormatTab 同款 setColor、字体走 BlockFont 的 setBlockFont（slash-commands 里落命令）。
+    for (const row of childRows('颜色', [])) expect(row.command, row.label).toBe(row.label);
+    for (const row of childRows('字体', [])) expect(row.command, row.label).toBe(row.label);
+    const greyed = OFFICIAL_SLASH_ENTRIES.flatMap((entry) => entry.children ?? [])
+      .filter((child) => child.command === null)
+      .map((child) => child.label);
+    expect(greyed).toEqual(['说明', '现在', '插入 Unsplash 图片', '插入正文片段', '留着以后用']);
     expect(childRows('文本样式', []).find((row) => row.label === '标题')?.command).toBe('标题 1');
   });
 
@@ -123,5 +130,84 @@ describe('过滤机制（G1613 全部实测逐条对上）', () => {
     expect(filterRows('引用', [{ name: '引用', description: '引用块', keywords: ['quote'] }]).map((row) => row.label)).toEqual(['引用']);
     expect(filterRows('quote', [{ name: '引用', description: '引用块', keywords: ['quote'] }])).toHaveLength(1);
     expect(filterRows('   ', [])).toEqual([]);
+  });
+
+  // 自用搜索：名册主项也要吃命令 keywords，否则 /todo、/h1、/code 全是「无匹配命令」。
+  const COMMAND_META = [
+    { name: '待办列表', description: '可勾选的任务列表', keywords: ['todo', 'task', 'checkbox', '待办'] },
+    { name: '标题 1', description: '大标题', keywords: ['h1', 'title', 'heading 1', '标题'] },
+    { name: '代码块', description: '代码片段', keywords: ['code', 'snippet', '代码'] },
+    { name: '代码', description: '行内代码', keywords: ['inline code', '代码'] },
+    { name: '引用', description: '引用块', keywords: ['quote'] },
+    { name: '红色', description: '把文字颜色设为红色', keywords: ['red', 'color', '颜色'] },
+    { name: '编号列表', description: '编号列表', keywords: ['numbered', 'ordered', 'list', '列表'] },
+    { name: '无序列表', description: '项目符号列表', keywords: ['bullet', 'unordered', 'list', '列表'] },
+    { name: '插入表格集合', description: '新建一个表格视图的集合', keywords: ['collection', 'table', '集合'] },
+    { name: '2x2', description: '插入表格', keywords: ['表格', 'table', '2x2'] },
+    { name: '表格', description: '插入表格', keywords: ['table', '表格'] },
+  ];
+
+  it('名册主项按命令 keywords 命中（/todo、/h1）', () => {
+    expect(filterRows('todo', COMMAND_META).map((row) => row.label)).toEqual(['待办列表']);
+    expect(filterRows('tod', COMMAND_META).map((row) => row.label)).toEqual(['待办列表']);
+    expect(filterRows('h1', COMMAND_META).map((row) => row.label)).toEqual(['标题']);
+    expect(filterRows('H1', COMMAND_META).map((row) => row.command)).toEqual(['标题 1']);
+  });
+
+  it('/code 的首项是代码区块（关键词精确命中排在子串命中前），行内代码也在', () => {
+    expect(filterRows('code', COMMAND_META).map((row) => row.label)).toEqual(['插入代码区块', '代码']);
+  });
+
+  it('/red 只回红色：关键词子串要求词首，unordered/ordered 里的 red 不算命中', () => {
+    expect(filterRows('red', COMMAND_META).map((row) => row.label)).toEqual(['红色']);
+  });
+
+  it('/table 首项是叶子主项「插入表格集合」，尺寸子项排在其后', () => {
+    const hits = filterRows('table', COMMAND_META).map((row) => row.label);
+    expect(hits[0]).toBe('插入表格集合');
+    expect(hits).toContain('2x2');
+  });
+
+  it('/表格 首项是标签精确的「表格」，不是关键词精确的尺寸子项', () => {
+    expect(filterRows('表格', COMMAND_META)[0].label).toBe('表格');
+  });
+
+  it('传入全部命令元数据时名册项不与「更多」桶重复', () => {
+    const hits = filterRows('todo', COMMAND_META);
+    expect(hits).toHaveLength(1);
+    expect(hits[0].kind).toBe('child');
+    expect(filterRows('quote', COMMAND_META).map((row) => row.label)).toEqual(['引用']);
+  });
+});
+
+describe('置灰行键盘导航（跳过，不静默吞 Enter）', () => {
+  const rows = [
+    { id: 'a', label: '说明', kind: 'child' as const, command: null },
+    { id: 'b', label: '标题', kind: 'child' as const, command: '标题 1' },
+    { id: 'c', label: '现在', kind: 'child' as const, command: null },
+    { id: 'd', label: '正文', kind: 'child' as const, command: '文本' },
+  ];
+
+  it('首个可选行跳过置灰行', () => {
+    expect(firstSelectableIndex(rows)).toBe(1);
+    expect(firstSelectableIndex([rows[0], rows[2]])).toBe(-1);
+    expect(firstSelectableIndex([])).toBe(-1);
+  });
+
+  it('上下移动跳过置灰行并循环', () => {
+    expect(nextSelectableIndex(rows, 1, 1)).toBe(3);
+    expect(nextSelectableIndex(rows, 3, 1)).toBe(1);
+    expect(nextSelectableIndex(rows, 1, -1)).toBe(3);
+    expect(nextSelectableIndex(rows, 3, -1)).toBe(1);
+  });
+
+  it('全置灰时停在原地（行上已有「未接入」可见标记）', () => {
+    expect(nextSelectableIndex([rows[0], rows[2]], 0, 1)).toBe(0);
+  });
+
+  it('分组入口（drill）与返回行可选', () => {
+    const stage = stage1Rows([]);
+    expect(firstSelectableIndex(stage)).toBe(0);
+    expect(nextSelectableIndex(stage, 0, 1)).toBe(1);
   });
 });

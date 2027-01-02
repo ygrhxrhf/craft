@@ -18,6 +18,7 @@ import { audienceForHardDelete, isHardDeleteTable } from '@/lib/sync/tombstones'
 import { writeTombstones } from '@/lib/sync/tombstone-write';
 import { emitSyncEvent } from '@/lib/sync/emit-event';
 import { materializeTaskReminders } from '@/lib/notification/materialize';
+import { syncTaskToDocument } from '@/lib/task/task-document';
 import { materializeDailyDigest } from '@/lib/notification/daily-digest';
 
 export const dynamic = 'force-dynamic';
@@ -88,15 +89,61 @@ async function hasDocumentScope(
   need: AccessLevel,
   documentId: string,
   userId: string,
+  preloaded?: any,
 ): Promise<boolean> {
   if (!documentId) return false;
-  const doc = await scope.orm.public.Document.first({ id: documentId });
+  const doc = preloaded ?? (await scope.orm.public.Document.first({ id: documentId }));
   if (!doc || doc.isDeleted) return false;
   if (doc.userId === userId) return roleSatisfies('owner', need); // 所有者：满足任何档
   const member = await scope.orm.public.DocumentMember.first({ documentId, userId });
   const role = member?.role as ResourceRole | undefined;
   if (!role || !MEMBER_ROLES.includes(role)) return false;
   return roleSatisfies(role, need);
+}
+
+/**
+ * 任务提醒回填正文：正文 `taskItem` attrs 是 remindAt 的唯一真源
+ * （`syncDocumentTasks`：null＝明确无提醒，载荷没携带才保护 DB 值）。
+ * `setTaskSchedule` 那一路已回填，但任务页主写入路径是 TasksView.writeTask →
+ * applyLocal+flush → 本路由通用 upsert，不经 action——经同步推送设/清的提醒
+ * 若不回填，下一次正文保存会按正文旧值把提醒抹掉（设）或复活（清）。
+ *
+ * 触发面收窄到最小：只有 task 表 upsert、且载荷**带着** remindAt 键才走
+ * （schedule patch 与重复任务下一期的 create patch 带；勾选/改名/排序不带，
+ * 那些推送一次文档都不读）。值与正文节点一致时 `updateTaskNode` 不重写
+ * （文档 updatedAt 不抖）；值未变但正文已漂移（旧路径设的提醒）顺手自愈。
+ * 换了新时刻（或清掉）才清 `reminderCompletedAt`，与 `setTaskSchedule` 同义。
+ *
+ * 鉴权：任务行本身已按会话 userId 收窄，但 `documentId` 是客户端可写的列——
+ * 回填前必须确认调用者对目标文档有 editor 档，否则拿自己的任务行指向别人
+ * 的文档就能改对方正文 attrs。无权时只跳过回填、任务行照常落库（提醒仍在
+ * 行上，只是正文不跟——与无文档任务同处置）。
+ */
+async function backfillTaskReminder(
+  scope: any,
+  userId: string,
+  payload: Record<string, unknown>,
+  beforeRow: any,
+): Promise<void> {
+  if (!('remindAt' in payload)) return;
+  const documentId = 'documentId' in payload ? payload.documentId : beforeRow?.documentId;
+  const blockId = 'blockId' in payload ? payload.blockId : beforeRow?.blockId;
+  if (typeof documentId !== 'string' || !documentId) return;
+  if (typeof blockId !== 'string' || !blockId) return;
+  // 墓碑行不回填：任务已删，正文节点下一次保存自会按正文语义处置。
+  const deletedAt = 'deletedAt' in payload ? payload.deletedAt : beforeRow?.deletedAt;
+  if (deletedAt) return;
+  const remindAt = typeof payload.remindAt === 'string' ? payload.remindAt : null;
+  const changed = !beforeRow || (beforeRow.remindAt ?? null) !== remindAt;
+  const document = await scope.orm.public.Document.first({ id: documentId });
+  if (!document?.content) return;
+  if (!(await hasDocumentScope(scope, 'editor', documentId, userId, document))) return;
+  await syncTaskToDocument(
+    scope,
+    { documentId, blockId },
+    changed ? { remindAt, reminderCompletedAt: null } : { remindAt },
+    document,
+  );
 }
 
 /**
@@ -557,6 +604,9 @@ async function applyBatch(db: any, userId: string, records: PostRecord[]): Promi
           continue;
         }
         for (const ref of dangling) payload[ref.field] = null;
+        // 回填提醒要看写入前的行（旧 remindAt / documentId / blockId）：
+        // 主路径是 current，撞唯一键改写存量行时是 existing，新建则为 null。
+        let beforeRow: any = current;
         if (current) {
           await model.where(where).update(payload);
         } else {
@@ -591,6 +641,7 @@ async function applyBatch(db: any, userId: string, records: PostRecord[]): Promi
             // 不动存量行主键（Tag.id 被 document_tag 外键引用）→ payload 的 id 剥掉
             const patch = { ...payload };
             delete patch.id;
+            beforeRow = existing;
             await model.where(locator).update(patch);
             appliedId = def.id(existing);
           } else {
@@ -611,6 +662,9 @@ async function applyBatch(db: any, userId: string, records: PostRecord[]): Promi
             minted.add(`${def.model}::${rec.id}`);
           }
         }
+        // 与批量写同事务：回填失败整批回滚、客户端重推（LWW 幂等），
+        // 不留"行已改、正文没跟"的半截状态。
+        if (rec.table === 'task') await backfillTaskReminder(scope, userId, payload, beforeRow);
         maxCursor = newer(maxCursor, { ts, id: appliedId });
       }
       applied.push({ table: rec.table, id: appliedId });

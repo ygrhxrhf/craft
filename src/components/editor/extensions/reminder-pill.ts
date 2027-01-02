@@ -1,6 +1,7 @@
 import { Extension } from '@tiptap/core';
 import type { Node as ProseMirrorNode } from '@tiptap/pm/model';
 import { Plugin, PluginKey, TextSelection } from '@tiptap/pm/state';
+import type { EditorState } from '@tiptap/pm/state';
 import { Decoration, DecorationSet } from '@tiptap/pm/view';
 import type { EditorView } from '@tiptap/pm/view';
 
@@ -35,6 +36,9 @@ const ANCHORABLE = new Set(ANCHORABLE_TYPES);
 /** G357: the row the pointer is on, as a doc position inside its task item. */
 interface HoverState {
   hover: number | null;
+  /** 光标所在任务行的起始位置（图标点亮判据之一），随事务更新。 */
+  selected: number | null;
+  decorations: DecorationSet;
 }
 
 export const REMINDER_PILL_KEY = new PluginKey<HoverState>('reminderPill');
@@ -314,6 +318,89 @@ function openPresetMenu(anchor: HTMLElement, view: EditorView, pos: number) {
 }
 
 /**
+ * 全量重建装饰集：扫全文档找任务行图标与提醒 pill。只在文档变了、或悬停/选中
+ * 任务行变了时调用（见插件 state 的短路）；选区在同一行内移动、悬停未变的
+ * 事务直接复用旧集，不再每事务全扫。
+ */
+function buildReminderDecorations(
+  state: EditorState,
+  hover: number | null,
+  selected: number | null,
+): DecorationSet {
+  const widgets: Decoration[] = [];
+  const now = new Date();
+  state.doc.descendants((node, pos) => {
+    if (node.type.name !== 'taskItem') return;
+    const schedule = isoField(node.attrs.scheduleDate);
+    const deadline = isoField(node.attrs.dueDate);
+    const reminder = isoField(node.attrs.remindAt);
+    const active = hover === pos || selected === pos;
+    const end = pos + node.nodeSize - 1;
+    for (const kind of visibleIcons({ schedule, deadline, reminder, active })) {
+      // 有提醒时那一位由 pill 自己占着（带时刻文字），不再叠一枚空图标。
+      if (kind === 'reminder' && reminder) continue;
+      widgets.push(
+        Decoration.widget(
+          end,
+          (widgetView) =>
+            kind === 'reminder'
+              ? reminderEntryIcon(widgetView, pos)
+              : timeIcon(kind, kind === 'schedule' ? schedule : deadline, widgetView, pos),
+          { side: -1 },
+        ),
+      );
+    }
+  });
+  // G252：提醒 pill 现在挂在**任何带 remindAt 的块**上，不只 taskItem。管理动作按顶层块寻址
+  // （`blockIndexAt`），所以 pill 只画在两类节点上：任意深度的 `taskItem`（`taskItemTarget`
+  // 会找光标所在那一行），以及**顶层**的可寻址块（段落／标题）。嵌套段落里的提醒在正文里
+  // 存着，但本仓没有按嵌套块寻址的管理入口，不画 pill 免得点下去没反应。
+  const paintPill = (node: any, pos: number) => {
+    const remindAt = node.attrs.remindAt;
+    if (typeof remindAt !== 'string' || !remindAt) return;
+    const at = new Date(remindAt);
+    if (Number.isNaN(at.getTime())) return;
+    const label = reminderPillLabel(at, now);
+    if (!label) return;
+    // G703：完成戳在 ⇒ 这枚提醒已解决，pill 仍显示原时刻但换成弱化样式（提醒没被删）。
+    const completedAt = node.attrs.reminderCompletedAt;
+    const resolved = typeof completedAt === 'string' && completedAt !== '';
+    widgets.push(
+      Decoration.widget(
+        pos + node.nodeSize - 1,
+        (view) => {
+          const pill = document.createElement('button');
+          pill.type = 'button';
+          pill.className = resolved ? 'reminder-pill reminder-pill-resolved' : 'reminder-pill';
+          pill.dataset.reminderResolved = resolved ? 'true' : '';
+          pill.textContent = label;
+          pill.addEventListener('mousedown', (event) => {
+            event.preventDefault();
+            event.stopPropagation();
+            openReminderMenu(pill, view, pos);
+          });
+          return pill;
+        },
+        { side: 1 },
+      ),
+    );
+  };
+  const walk = (node: any, pos: number, topLevel: boolean) => {
+    const isTask = node.type?.name === 'taskItem';
+    const isTopAnchorable = topLevel && ANCHORABLE.has(node.type?.name);
+    if (isTask || isTopAnchorable) paintPill(node, pos);
+    if (!Array.isArray(node.content)) return;
+    let offset = pos + 1;
+    for (const child of node.content) {
+      walk(child, offset, false);
+      offset += child.nodeSize;
+    }
+  };
+  walk(state.doc, -1, false);
+  return DecorationSet.create(state.doc, widgets);
+}
+
+/**
  * The reminder pill on a task item (G1468). It is a widget at the end of any task item that carries
  * a remindAt, so it repaints itself whenever the attribute changes. Clicking it opens the
  * management menu, which is the only place those three actions live.
@@ -332,8 +419,27 @@ export const ReminderPill = Extension.create({
       new Plugin<HoverState>({
         key: REMINDER_PILL_KEY,
         state: {
-          init: () => ({ hover: null }),
-          apply: (tr, prev) => tr.getMeta(REMINDER_PILL_KEY) ?? prev,
+          init: (_config, state) => {
+            const selected = innermostTaskItem(state.doc, state.selection.from);
+            return {
+              hover: null,
+              selected,
+              decorations: buildReminderDecorations(state, null, selected),
+            };
+          },
+          apply: (tr, prev, _oldState, newState) => {
+            const meta = tr.getMeta(REMINDER_PILL_KEY) as { hover: number | null } | undefined;
+            const hover = meta ? meta.hover : prev.hover;
+            const selected = innermostTaskItem(newState.doc, newState.selection.from);
+            // docChanged 短路：未改文档且悬停/选中任务行都没变 ⇒ 装饰集原样复用，
+            // 不全扫。悬停走 meta、选中走选区事务，两者变化时仍要重建点亮图标。
+            if (!tr.docChanged && hover === prev.hover && selected === prev.selected) return prev;
+            return {
+              hover,
+              selected,
+              decorations: buildReminderDecorations(newState, hover, selected),
+            };
+          },
         },
         view() {
           const onPointer = (event: PointerEvent) => {
@@ -362,79 +468,7 @@ export const ReminderPill = Extension.create({
             },
           },
           decorations(state) {
-            const widgets: Decoration[] = [];
-            const now = new Date();
-            const hover = REMINDER_PILL_KEY.getState(state)?.hover ?? null;
-            const selected = innermostTaskItem(state.doc, state.selection.from);
-            state.doc.descendants((node, pos) => {
-              if (node.type.name !== 'taskItem') return;
-              const schedule = isoField(node.attrs.scheduleDate);
-              const deadline = isoField(node.attrs.dueDate);
-              const reminder = isoField(node.attrs.remindAt);
-              const active = hover === pos || selected === pos;
-              const end = pos + node.nodeSize - 1;
-              for (const kind of visibleIcons({ schedule, deadline, reminder, active })) {
-                // 有提醒时那一位由 pill 自己占着（带时刻文字），不再叠一枚空图标。
-                if (kind === 'reminder' && reminder) continue;
-                widgets.push(
-                  Decoration.widget(
-                    end,
-                    (widgetView) =>
-                      kind === 'reminder'
-                        ? reminderEntryIcon(widgetView, pos)
-                        : timeIcon(kind, kind === 'schedule' ? schedule : deadline, widgetView, pos),
-                    { side: -1 },
-                  ),
-                );
-              }
-            });
-            // G252：提醒 pill 现在挂在**任何带 remindAt 的块**上，不只 taskItem。管理动作按顶层块寻址
-            // （`blockIndexAt`），所以 pill 只画在两类节点上：任意深度的 `taskItem`（`taskItemTarget`
-            // 会找光标所在那一行），以及**顶层**的可寻址块（段落／标题）。嵌套段落里的提醒在正文里
-            // 存着，但本仓没有按嵌套块寻址的管理入口，不画 pill 免得点下去没反应。
-            const paintPill = (node: any, pos: number) => {
-              const remindAt = node.attrs.remindAt;
-              if (typeof remindAt !== 'string' || !remindAt) return;
-              const at = new Date(remindAt);
-              if (Number.isNaN(at.getTime())) return;
-              const label = reminderPillLabel(at, now);
-              if (!label) return;
-              // G703：完成戳在 ⇒ 这枚提醒已解决，pill 仍显示原时刻但换成弱化样式（提醒没被删）。
-              const completedAt = node.attrs.reminderCompletedAt;
-              const resolved = typeof completedAt === 'string' && completedAt !== '';
-              widgets.push(
-                Decoration.widget(
-                  pos + node.nodeSize - 1,
-                  (view) => {
-                    const pill = document.createElement('button');
-                    pill.type = 'button';
-                    pill.className = resolved ? 'reminder-pill reminder-pill-resolved' : 'reminder-pill';
-                    pill.dataset.reminderResolved = resolved ? 'true' : '';
-                    pill.textContent = label;
-                    pill.addEventListener('mousedown', (event) => {
-                      event.preventDefault();
-                      event.stopPropagation();
-                      openReminderMenu(pill, view, pos);
-                    });
-                    return pill;
-                  },
-                  { side: 1 },
-                ),
-              );
-            };
-            const walk = (node: any, pos: number, topLevel: boolean) => {
-              const isTask = node.type?.name === 'taskItem';
-              const isTopAnchorable = topLevel && ANCHORABLE.has(node.type?.name);
-              if (isTask || isTopAnchorable) paintPill(node, pos);
-              if (!Array.isArray(node.content)) return;
-              let offset = pos + 1;
-              for (const child of node.content) {
-                walk(child, offset, false);
-                offset += child.nodeSize;
-              }
-            };
-            walk(state.doc, -1, false);
-            return DecorationSet.create(state.doc, widgets);
+            return REMINDER_PILL_KEY.getState(state)?.decorations ?? DecorationSet.empty;
           },
         },
       }),
